@@ -1,0 +1,932 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Olah Nilai Rapor</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: pita judul berwarna penuh lebar di atas; di bawahnya kartu pemilih kelas (warna per tingkat),
+   tab berbentuk pil, kartu konversi dengan grafik, lalu lembar nilai lebar. Tiap Sumatif punya warna sendiri;
+   nilai rapor hijau, hasil konversi biru, kolom Bulat biru tua sebagai angka akhir. */
+:root{
+  --bg:#eef1f8; --surface:#ffffff; --ink:#16203a; --muted:#59647f; --line:#d8dfee; --head:#e3e9f6;
+  --brand:#2748c9; --brand-ink:#ffffff; --brand-soft:#e1e8ff; --teal:#0e8f9e;
+  --g7:#0e9f8e; --g8:#d97a00; --g9:#8349dc;
+  --hero1:#2038b8; --hero2:#0e8f9e;
+  --warn:#a8420f; --warn-soft:#fdeadc; --ok:#1b8a4c;
+  --opt:#f1f3f8; --ho:#e4e8f1;
+  --s1:#eaf1ff; --h1:#cddfff; --s2:#e6f7f0; --h2:#c3ecdb; --s3:#fff4de; --h3:#fbe1ae; --s4:#fdebf1; --h4:#f8c9d9; --s5:#f0eaff; --h5:#dccffa;
+  --s6:#fff0e0; --h6:#ffd9b0; --sz:#e2f6ea; --hz:#bde8cf; --sf:#d6e4ff; --hf:#2748c9;
+  --font:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --font-head:'IBM Plex Sans Condensed','IBM Plex Sans',system-ui,sans-serif;
+  --font-num:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1424; --surface:#182036; --ink:#e8ecf8; --muted:#a0abc8; --line:#2c3757; --head:#222c49;
+  --brand:#7b9bff; --brand-ink:#0c1530; --brand-soft:#26335f; --teal:#4cc9d6;
+  --g7:#37cdb9; --g8:#f2a23a; --g9:#b48cff;
+  --hero1:#16257a; --hero2:#0b5f6b;
+  --warn:#f3a67a; --warn-soft:#3d2618; --ok:#5fd592;
+  --opt:#1d2640; --ho:#273252;
+  --s1:#1c2a4a; --h1:#294170; --s2:#16332c; --h2:#1f5144; --s3:#3a2f17; --h3:#5a4720; --s4:#3b2230; --h4:#5c3248; --s5:#2b2547; --h5:#443a6e;
+  --s6:#3b2c1c; --h6:#5e3d1c; --sz:#173a29; --hz:#21583b; --sf:#1e3560; --hf:#4f74e8; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1424; --surface:#182036; --ink:#e8ecf8; --muted:#a0abc8; --line:#2c3757; --head:#222c49;
+  --brand:#7b9bff; --brand-ink:#0c1530; --brand-soft:#26335f; --teal:#4cc9d6;
+  --g7:#37cdb9; --g8:#f2a23a; --g9:#b48cff;
+  --hero1:#16257a; --hero2:#0b5f6b;
+  --warn:#f3a67a; --warn-soft:#3d2618; --ok:#5fd592;
+  --opt:#1d2640; --ho:#273252;
+  --s1:#1c2a4a; --h1:#294170; --s2:#16332c; --h2:#1f5144; --s3:#3a2f17; --h3:#5a4720; --s4:#3b2230; --h4:#5c3248; --s5:#2b2547; --h5:#443a6e;
+  --s6:#3b2c1c; --h6:#5e3d1c; --sz:#173a29; --hz:#21583b; --sf:#1e3560; --hf:#4f74e8; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--font);margin:0;padding:0}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.hero{margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);background:linear-gradient(115deg,var(--hero1),var(--hero2));color:#fff}
+.hero-in{max-width:1500px;margin:0 auto;padding-top:22px;padding-bottom:64px;display:flex;flex-wrap:wrap;gap:16px 28px;justify-content:space-between;align-items:flex-end}
+.eyebrow{font:600 12px var(--font-head);letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+h1{font:600 34px/1.05 var(--font-head);margin:4px 0 0;letter-spacing:.01em}
+.sub{margin:6px 0 0;opacity:.9}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.btn{font:500 14px var(--font);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer;min-height:38px;display:inline-flex;align-items:center;gap:6px}
+button:hover,.btn:hover{border-color:var(--brand)}
+button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--brand);outline-offset:1px}
+button.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand);font-weight:600}
+.hero .btn,.hero button{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.4)}
+.hero .btn:hover,.hero button:hover{background:rgba(255,255,255,.26);border-color:#fff}
+.hero button.primary{background:#fff;color:#1c35a8;border-color:#fff}
+.hero button:disabled{opacity:.5}
+.hero .save{color:rgba(255,255,255,.85)}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.arm{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
+.btn input{position:absolute;opacity:0;width:1px;height:1px}
+.save{font-size:12px;color:var(--muted)}
+.dl{position:relative}
+.dl summary{list-style:none;cursor:pointer;font-weight:600;user-select:none}
+.hero .dl summary.btn{background:#fff;color:#1c35a8;border-color:#fff}
+.hero .dl summary.btn:hover{background:#eef2ff}
+.dl summary::-webkit-details-marker{display:none}
+.dlp{position:absolute;right:0;top:calc(100% + 8px);width:min(340px,86vw);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px -12px rgba(10,20,60,.55);padding:6px;z-index:30;text-align:left}
+.dlh{font:600 11px var(--font-head);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:8px 10px 4px}
+.hero .dlp button{display:flex;flex-direction:column;align-items:flex-start;gap:0;width:100%;background:none;color:var(--ink);border:0;border-radius:8px;padding:8px 10px;min-height:0;text-align:left}
+.hero .dlp button:hover:not(:disabled){background:var(--brand-soft)}
+.dlp button b{font-weight:600;font-size:14px}
+.dlp button small{color:var(--muted);font-size:12.5px;font-weight:400}
+.dlnote{margin:6px 10px 8px;padding:8px 10px;border-radius:8px;background:var(--warn-soft);font-size:12.5px}
+.wrap{max-width:1500px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.main{margin-top:-44px;padding-bottom:56px}
+.banner{background:var(--warn-soft);border:1px solid var(--warn);border-radius:10px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.banner b{color:var(--warn)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 18px -10px rgba(20,32,80,.35)}
+.picker{padding:14px 16px;display:grid;gap:10px}
+.prow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.plabel{font:600 13px var(--font-head);letter-spacing:.08em;text-transform:uppercase;width:76px}
+.prow[data-g="7"] .plabel{color:var(--g7)}.prow[data-g="8"] .plabel{color:var(--g8)}.prow[data-g="9"] .plabel{color:var(--g9)}
+.chip{--p:0%;--gc:var(--brand);position:relative;min-width:64px;padding:6px 12px 10px;justify-content:center;font-weight:700;font-size:15px;color:var(--gc);border:2px solid var(--gc);background:var(--surface)}
+.chip[data-g="7"]{--gc:var(--g7)}.chip[data-g="8"]{--gc:var(--g8)}.chip[data-g="9"]{--gc:var(--g9)}
+.chip::after{content:"";position:absolute;left:9px;right:9px;bottom:4px;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--gc) var(--p),var(--line) var(--p))}
+.chip:hover{border-color:var(--gc);transform:translateY(-1px)}
+.chip[aria-pressed="true"]{background:var(--gc);color:#fff}
+.chip[aria-pressed="true"]::after{background:linear-gradient(90deg,#fff var(--p),rgba(255,255,255,.35) var(--p))}
+.tabs{display:inline-flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px;align-self:flex-start;flex-wrap:wrap}
+.tab{border:0;border-radius:999px;background:none;padding:8px 18px;font-weight:600;color:var(--muted)}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]{background:var(--brand);color:var(--brand-ink)}
+.meta{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:500;color:var(--muted);min-width:0}
+.field input{font:400 15px var(--font);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-height:38px;min-width:0}
+.field input:focus{border-color:var(--brand)}
+.field.w-s input{width:76px}.field.w-m input{width:210px;max-width:100%}.field.w-l input{width:300px;max-width:100%}
+.idcard{padding:14px 16px}
+details.more{padding:10px 16px}
+details.more summary{cursor:pointer;font-weight:600}
+details.more .meta{margin-top:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px}
+.stat{--sc:var(--brand);background:var(--surface);border:1px solid var(--line);border-top:5px solid var(--sc);border-radius:10px;padding:10px 14px 12px;box-shadow:0 4px 12px -8px rgba(20,32,80,.35)}
+.stat.c2{--sc:var(--teal)}.stat.c3{--sc:var(--ok)}.stat.c4{--sc:var(--g8)}.stat.c5{--sc:var(--g9)}.stat.c6{--sc:#d6336c}
+.stat .l{font:600 12px var(--font-head);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.stat .v{font:600 26px/1.2 var(--font-num);font-variant-numeric:tabular-nums;color:var(--sc);margin-top:2px}
+.stat .n{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.4em}
+.hint{border-left:4px solid var(--warn);background:var(--warn-soft);padding:10px 14px;border-radius:0 8px 8px 0;font-size:14px}
+.hint button{margin-left:8px;padding:4px 10px;min-height:30px}
+.conv{display:grid;grid-template-columns:minmax(300px,1fr) minmax(300px,1.1fr);gap:18px;padding:16px;align-items:start}
+.conv h3{font:600 18px var(--font-head);margin:0 0 10px;letter-spacing:.02em;color:var(--brand)}
+.conv .meta{margin-bottom:12px}
+.conv .field input.nm2{width:84px;font:600 18px var(--font-num);text-align:center;color:var(--brand)}
+.rng{margin-bottom:6px}
+.rng label{display:flex;justify-content:space-between;gap:12px}
+.rng label b{font:600 16px var(--font-num);color:var(--g9)}
+input[type=range]{width:100%;accent-color:var(--g9);height:30px}
+.rngs{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.chk{display:flex;gap:8px;align-items:flex-start;margin:10px 0;font-size:14px}
+.chk input{margin-top:3px;width:17px;height:17px;accent-color:var(--brand)}
+.conv .tools{margin-top:8px}
+.chart-box{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px}
+.chart-box svg{display:block;width:100%;height:auto;max-height:290px}
+.chart-empty{padding:60px 10px;text-align:center;color:var(--muted)}
+.ct{font:500 11px var(--font-num);fill:var(--muted)}
+.cg{stroke:var(--line);stroke-width:1}
+.cd{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:5 4;fill:none}
+.cl{stroke:var(--g9);stroke-width:2.5;fill:none}
+.cp{fill:var(--brand);stroke:var(--surface);stroke-width:1.5}
+.cx{font:600 12px var(--font);fill:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--muted);padding:4px 6px 2px}
+.legend i{display:inline-block;width:18px;height:0;border-top:2.5px solid var(--g9);vertical-align:middle;margin-right:5px}
+.legend i.d{border-top:2px dashed var(--muted)}
+.scroll{overflow:auto;max-width:100%;border:1px solid var(--line);border-radius:12px;background:var(--surface);max-height:74vh;box-shadow:0 6px 18px -10px rgba(20,32,80,.35)}
+table.grid{border-collapse:separate;border-spacing:0;font-size:14px;width:max-content;min-width:100%}
+.grid th,.grid td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0;height:36px;background:var(--surface)}
+.grid thead th{position:sticky;background:var(--head);z-index:3;text-align:center;font:600 12px var(--font-head);letter-spacing:.05em;text-transform:uppercase;padding:0 8px;white-space:nowrap;color:var(--ink)}
+.grid .t1{top:0}.grid .t2{top:36px}.grid .t3{top:72px}
+.grid thead th.h-opt{background:var(--ho);color:var(--muted);font-style:italic}
+.grid thead th.h-sum{background:var(--brand);color:var(--brand-ink)}
+.grid thead th.h-s1{background:var(--h1)}.grid thead th.h-s2{background:var(--h2)}.grid thead th.h-s3{background:var(--h3)}.grid thead th.h-s4{background:var(--h4)}.grid thead th.h-s5{background:var(--h5)}
+.grid thead th.h-as{background:var(--h6)}.grid thead th.h-z{background:var(--hz)}.grid thead th.h-f{background:var(--hf);color:#fff}
+.grid .sl{position:sticky;z-index:2}
+.grid thead .sl{z-index:5}
+.grid .c-no{left:0;width:44px;min-width:44px;text-align:center;color:var(--muted);font-family:var(--font-num)}
+.grid .c-name{left:44px;width:270px;min-width:270px;border-right:3px solid var(--brand)}
+.nm{display:flex;align-items:center;height:36px}
+.nm input{flex:1;min-width:0;border:0;background:transparent;font:500 14px var(--font);color:var(--ink);padding:0 8px;height:36px}
+.nm .x{border:0;background:none;color:var(--muted);padding:0 8px;min-height:32px;opacity:0}
+tr:hover .nm .x,.nm .x:focus-visible,.nm .x.arm{opacity:1}
+.grid input.g{width:58px;height:36px;border:0;background:transparent;text-align:center;font:500 14px var(--font-num);color:var(--ink);font-variant-numeric:tabular-nums;padding:0}
+.grid input.g:focus{background:var(--surface);outline:3px solid var(--brand);outline-offset:-3px}
+.grid input.g.bad{background:var(--warn-soft);outline:3px solid var(--warn);outline-offset:-3px}
+.grid td.opt{background:var(--opt)}
+.grid td.gk1{background:var(--s1)}.grid td.gk2{background:var(--s2)}.grid td.gk3{background:var(--s3)}.grid td.gk4{background:var(--s4)}.grid td.gk5{background:var(--s5)}.grid td.gk6{background:var(--s6)}
+.grid td.calc,.grid td.final{text-align:center;font:600 14px var(--font-num);font-variant-numeric:tabular-nums;padding:0 10px}
+.grid td.calc.gk1{background:var(--h1)}.grid td.calc.gk2{background:var(--h2)}.grid td.calc.gk3{background:var(--h3)}.grid td.calc.gk4{background:var(--h4)}.grid td.calc.gk5{background:var(--h5)}
+.grid td.zc{background:var(--sz);color:var(--ok)}
+.grid td.final{background:var(--sf);color:var(--brand)}
+.grid td.fb{background:var(--hf);color:#fff;font-size:16px;font-weight:700}
+.grid td.dim{opacity:.55;font-weight:400}
+.grid tbody tr:hover td:not(.calc):not(.final){filter:brightness(.96)}
+.grid .sep{border-right:3px solid var(--muted)}
+.addrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.addrow input{font:400 15px var(--font);padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);min-height:38px;width:300px;max-width:100%}
+.paper{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:16px;box-shadow:0 6px 18px -10px rgba(20,32,80,.35)}
+.paper h2{font:600 26px var(--font-head);text-align:center;margin:0;letter-spacing:.08em;color:var(--brand)}
+.pmeta{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:2px 24px;font-size:14px}
+.pmeta span{color:var(--muted)}
+table.rap{border-collapse:collapse;width:100%;font-size:14px}
+.rap th,.rap td{border:1px solid var(--line);padding:6px 10px}
+.rap th{background:var(--brand);color:var(--brand-ink);font:600 12px var(--font-head);letter-spacing:.05em;text-transform:uppercase}
+.rap tbody tr:nth-child(even) td{background:var(--opt)}
+.rap td.n{font-family:var(--font-num);text-align:center;font-variant-numeric:tabular-nums}
+.rap td.f{background:var(--sf)!important;font-weight:600;color:var(--brand)}
+.rap td.b{background:var(--hf)!important;color:#fff;font-weight:700}
+.sign{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px;font-size:14px}
+.sign .who{margin-top:60px;font-weight:600}
+@media(max-width:700px){.sign{grid-template-columns:1fr}.plabel{width:100%}.conv{grid-template-columns:1fr}h1{font-size:28px}}
+table.rek{border-collapse:collapse;width:100%;font-size:14px;background:var(--surface)}
+.rek th,.rek td{border-bottom:1px solid var(--line);padding:9px 12px;text-align:right;font-variant-numeric:tabular-nums}
+.rek th{background:var(--brand);color:var(--brand-ink);font:600 12px var(--font-head);letter-spacing:.06em;text-transform:uppercase;text-align:right;position:sticky;top:0}
+.rek th:first-child,.rek td:first-child{text-align:left}
+.rek td{font-family:var(--font-num)}
+.rek tbody tr{cursor:pointer}.rek tbody tr:hover td{background:var(--brand-soft)}
+.rek td:first-child{font-family:var(--font);font-weight:700;border-left:6px solid var(--gc,var(--brand));color:var(--gc,var(--ink))}
+.rek tr[data-g="7"]{--gc:var(--g7)}.rek tr[data-g="8"]{--gc:var(--g8)}.rek tr[data-g="9"]{--gc:var(--g9)}
+.bar{display:inline-block;width:80px;height:8px;border-radius:4px;background:var(--line);vertical-align:middle;margin-left:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok)}
+.note{color:var(--muted);font-size:13px;max-width:80ch;margin:0}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;max-width:90vw;z-index:20}
+
+/* Kolom formatif dipersempit */
+.grid td.opt input.g{width:34px;font-size:12px}
+.grid thead th.h-opt{padding:0 3px}
+.grid thead th.t2.h-opt{min-width:36px}
+/* Kartu siswa (tampilan HP) */
+.cards{display:none}
+.sc{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 4px 12px -8px rgba(20,32,80,.35)}
+.sc>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:10px 12px;min-height:54px;cursor:pointer}
+.sc>summary::-webkit-details-marker{display:none}
+.sc[open]>summary{background:var(--brand-soft)}
+.sn{font:600 12px var(--font-num);color:var(--muted);min-width:22px}
+.snm{flex:1;min-width:0;font-weight:600;font-size:14px;line-height:1.25}
+.sv{text-align:right;display:flex;flex-direction:column;align-items:flex-end;min-width:64px}
+.sv b{font:700 22px/1.1 var(--font-num);color:var(--brand)}
+.sv small{font-size:11px;color:var(--muted)}
+.sb{padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px}
+.srow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px;border-radius:10px}
+.srow>b{grid-column:1/-1;font:600 12px var(--font-head);letter-spacing:.06em;text-transform:uppercase}
+.srow.gk1{background:var(--s1)}.srow.gk2{background:var(--s2)}.srow.gk3{background:var(--s3)}.srow.gk4{background:var(--s4)}.srow.gk5{background:var(--s5)}.srow.gk6{background:var(--s6)}.srow.res{background:var(--sf)}
+.cf{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--muted);min-width:0}
+.cf input{width:100%;height:46px;font:500 18px var(--font-num);text-align:center;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);padding:0 4px}
+.cf input:focus{border-color:var(--brand);outline:3px solid var(--brand);outline-offset:0}
+.cf input.bad{background:var(--warn-soft);border-color:var(--warn)}
+.cf.wide input{font:500 15px var(--font);text-align:left;padding:0 10px;height:42px}
+.cf output{height:46px;display:flex;align-items:center;justify-content:center;font:600 17px var(--font-num);color:var(--brand)}
+.fm>summary{cursor:pointer;font-weight:600;color:var(--muted);padding:6px 0;min-height:36px}
+.fmg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:4px 0}
+.cdel{align-self:flex-end;color:var(--warn);border-color:var(--warn);background:var(--warn-soft)}
+@media(max-width:700px){
+  #gridWrap{display:none}
+  .cards{display:flex;flex-direction:column;gap:8px}
+  .hero-in{padding-top:14px;padding-bottom:56px;gap:12px}
+  h1{font-size:26px}
+  .hero .tools{width:100%}
+  .hero .tools .btn{flex:1 1 auto;justify-content:center}
+  .hero .save{flex:1 1 100%}
+  .dlp{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));top:auto;width:auto;max-height:75vh;overflow:auto}
+  .tabs{width:100%;border-radius:14px;flex-wrap:nowrap}
+  .tab{flex:1;padding:9px 4px;font-size:13px;text-align:center;justify-content:center}
+  .picker{padding:10px}.prow{gap:6px}.plabel{width:100%}
+  .chip{min-width:0;flex:1 0 54px;padding:6px 6px 10px}
+  .stats{grid-template-columns:repeat(2,1fr);gap:8px}
+  .stat{padding:8px 10px 10px}.stat .v{font-size:20px}
+  .field.w-m,.field.w-l{flex:1 1 100%}.field.w-s{flex:1 1 70px}
+  .field.w-m input,.field.w-l input,.field.w-s input,#ta{width:100%!important}
+  .idcard,.conv{padding:12px}
+  .conv .field input.nm2{width:100%}
+  .conv .field{flex:1}
+  .paper{padding:12px}.paper h2{font-size:22px}
+  .addrow input{flex:1 1 100%;width:100%}.addrow .note{display:none}
+  .banner{padding:10px}
+}
+@media(prefers-reduced-motion:no-preference){.chip,button{transition:border-color .12s,background-color .12s,transform .12s}}
+</style>
+
+<header class="hero gut"><div class="hero-in">
+    <div>
+      <div class="eyebrow">Daftar nilai semester</div>
+      <h1>Olah Nilai Rapor</h1>
+      <p class="sub" id="subline"></p>
+    </div>
+    <div class="tools">
+      <label class="btn" id="impBtn" title="Muat nilai dari file Daftar Nilai (.xls/.xlsx) atau cadangan (.json)">Impor file<input type="file" id="impFile" accept=".xls,.xlsx,.json"></label>
+      <details class="dl" id="dlMenu">
+        <summary class="btn primary-ghost" aria-haspopup="true">Unduh Excel <span aria-hidden="true">▾</span></summary>
+        <div class="dlp" role="menu">
+          <div class="dlh">Kelas yang sedang dibuka</div>
+          <button role="menuitem" data-x="print"><b id="dlPrintT">Daftar nilai siap cetak</b><small>Tabel ringkas dengan tanda tangan, satu lembar</small></button>
+          <button role="menuitem" data-x="one"><b id="dlOneT">Lembar lengkap dengan rumus</b><small>Semua kolom nilai, rumus tetap hidup di Excel</small></button>
+          <div class="dlh">Banyak kelas</div>
+          <button role="menuitem" data-x="g7"><b>Semua kelas 7</b><small>8 lembar + rekap</small></button>
+          <button role="menuitem" data-x="g8"><b>Semua kelas 8</b><small>8 lembar + rekap</small></button>
+          <button role="menuitem" data-x="g9"><b>Semua kelas 9</b><small>8 lembar + rekap</small></button>
+          <button role="menuitem" data-x="all"><b>Semua kelas (7, 8, 9)</b><small>24 lembar + rekap, satu file</small></button>
+          <button role="menuitem" data-x="rekap"><b>Rekap saja</b><small>Ringkasan nilai tiap kelas</small></button>
+          <div class="dlh">Data</div>
+          <button role="menuitem" data-x="json"><b>Cadangan data (.json)</b><small>Untuk dimuat kembali lewat Impor file</small></button>
+          <div class="dlnote" id="dlNote" hidden></div>
+        </div>
+      </details>
+      <span class="save" id="saveState"></span>
+    </div>
+  </div></header>
+<div class="wrap main gut">
+
+  <div class="banner" id="demoBanner" hidden>
+    <span><b>Nilai contoh.</b> Kelas 7-A berisi nilai rekaan agar Anda bisa mencoba perhitungannya.</span>
+    <span class="tools"><button id="demoClear" class="primary">Hapus nilai contoh</button><button id="demoKeep">Simpan nilai ini</button></span>
+  </div>
+
+  <nav class="picker card" id="picker" aria-label="Pilih kelas"></nav>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="input" id="tab-input">Input nilai</button>
+    <button class="tab" role="tab" data-tab="rapor" id="tab-rapor">Daftar nilai</button>
+    <button class="tab" role="tab" data-tab="rekap" id="tab-rekap">Rekap semua kelas</button>
+  </div>
+
+  <section id="v-input">
+    <div class="wrap">
+      <div class="meta card idcard">
+        <div class="field w-m"><label for="mapel">Mata pelajaran</label><input id="mapel" placeholder="Isi mata pelajaran"></div>
+        <div class="field w-m"><label for="guru">Guru mata pelajaran</label><input id="guru" placeholder="Nama guru"></div>
+        <div class="field w-s"><label for="smt">Semester</label><input id="smt"></div>
+        <div class="field w-s"><label for="ta">Tahun ajaran</label><input id="ta" style="width:110px"></div>
+      </div>
+      <details class="more card">
+        <summary>Penandatangan, tempat dan pengaturan hitung</summary>
+        <div class="meta">
+          <div class="field w-m"><label for="nipGuru">NIP guru</label><input id="nipGuru"></div>
+          <div class="field w-l"><label for="sekolah">Sekolah</label><input id="sekolah"></div>
+          <div class="field w-l"><label for="kepsek">Kepala sekolah</label><input id="kepsek"></div>
+          <div class="field w-m"><label for="nipKepsek">NIP kepala sekolah</label><input id="nipKepsek"></div>
+          <div class="field w-m"><label for="tempat">Tempat</label><input id="tempat"></div>
+          <div class="field w-m"><label for="tanggal">Tanggal cetak</label><input id="tanggal" placeholder="mis. 18 Desember 2026"></div>
+        </div>
+        <div class="meta" style="margin-top:12px;flex-direction:column;align-items:flex-start;gap:6px">
+          <label><input type="checkbox" id="oNS"> Lingkup materi yang belum diisi tidak ikut dirata-rata</label>
+          <label><input type="checkbox" id="oUnf"> Konversi hanya memakai siswa yang sudah punya nilai</label>
+          <span class="note">Kedua kotak ini aktif secara bawaan: nilai rapor dihitung dari kolom yang terisi saja (satu kolom sumatif pun cukup), dan siswa tanpa nilai tidak memengaruhi konversi.</span>
+          <button id="legacy">Kembali ke rumus lama Excel</button>
+        </div>
+      </details>
+      <div class="conv card">
+        <div>
+          <h3>Konversi nilai rapor</h3>
+          <div class="meta">
+            <div class="field"><label for="hi">Hasil tertinggi</label><input id="hi" class="nm2" inputmode="decimal"></div>
+            <div class="field"><label for="lo">Hasil terendah</label><input id="lo" class="nm2" inputmode="decimal"></div>
+          </div>
+          <div class="field rng"><label for="eq"><span>Pemerataan</span><b id="eqv"></b></label><input type="range" id="eq" min="0" max="100" step="5"></div>
+          <div class="rngs"><span>Lurus (rumus lama)</span><span>Merata</span></div>
+          <p class="note" style="margin-top:8px">Hasil = nilai terendah + posisi siswa × selisih target. Posisi siswa adalah campuran jarak nilai (lurus) dan peringkat (merata). Makin besar pemerataan, satu nilai ekstrem makin kecil pengaruhnya pada siswa lain, sedangkan urutan siswa dan nilai yang sama tetap terjaga.</p>
+          <label class="chk"><input type="checkbox" id="oLow"><span>Jangan turunkan nilai asli. Hasil konversi tidak pernah lebih kecil dari nilai rapor sebelum konversi.</span></label>
+          <div class="tools"><button id="hiAll">Pakai untuk semua kelas</button><button id="clearCls">Kosongkan nilai kelas ini</button></div>
+        </div>
+        <div>
+          <div class="chart-box"><div id="chart"></div>
+            <div class="legend"><span><i></i>Hasil konversi</span><span><i class="d"></i>Tanpa konversi</span></div></div>
+        </div>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div id="hints"></div>
+      <div class="scroll" id="gridWrap"><table class="grid" id="grid"></table></div>
+      <div class="cards" id="cards"></div>
+      <div class="addrow"><input id="newName" placeholder="Nama siswa baru" autocomplete="off"><button id="addStu">Tambah siswa</button>
+        <span class="note">Tempel dari Excel: klik sebuah sel nilai lalu tekan Ctrl+V, blok beberapa baris dan kolom sekaligus akan terisi. Enter atau panah atas/bawah pindah baris.</span></div>
+    </div>
+  </section>
+
+  <section id="v-rapor" hidden></section>
+  <section id="v-rekap" hidden></section>
+</div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+(function(){
+'use strict';
+var ROSTER={"7-A":["ADEEVA FIKRIA RABBANI","ANDAYU ARSIFA SALSABILA","ANJANI IFFA ADONIA AZIZA","ARKHAN FAWWAZ RAMADHAN","AZIDAN RIANUL FIKRI","BAGAS SEWASENA","BINTANG KEJORA BUDHI PRAMESWARI","DIMAS SAPUTRA","FATINA NADA ZALFA","GANIKA KHAIRANI LAVEENA","HAZNA FUZI ZULAFA","ILHAM AR RAJAB","INAYA DWI ANDIRA","KALISA TRI MAULIDA","KENZA DUTA ALFAJRI","KENZHO QAIDU CHANIAGO","KEYLA NASYA KHUMAIRA","KHOLIFAH LIANA PUTRI","LATIFAH AULIA NOVIANTI","MOHAMMAD AZKA NUR FADILAH","MUHAMMAD SULTAN ALFARO","NAFHAH AURA THIFANY","NAILA FITRI RAHAYU","NURI KHAFIZAH","QUENNEFA AURA PAMBAYUN","RAFFANY VAIRA PUTRI","RIZAL DWI AL-ZIKRI","SABIL NUR RUSELA ASHFAR","SABRIIN ASKANA SAKHI","SAHRUL RIZKI ROMADHON","SIDQIA NURIN MAULIDA","ZAFINA FAKHEERA BILQIS PALVARY"],"7-B":["ADIBA KHANZA AZ ZAHRA","AKBAR NURDAFFA PRATAMA","AZZWA NURFADILLAH","CHARIS AQILA MUNTAHA","DZAKIRA ZAHRA FATHONI","ELENA FRISKA AGUSTIN","FAUSTIN ADITYA AZZAMY","IBNU SANI MUCHSON","KAYLA PUTRI RAMADHANI","LATIFA MUTIARA AZ-ZAHWA","LUTFI FATIH AKBAR","MARIFATUL AZ ZAHRA","MUHAMMAD HAZIQ SYAZWAN","MUHAMMAD HUSHNI FAUZI","NADINE YUDAN SHAFA HAURA","NAFISA QONATA SETYADI","NAUFALYN FIKRIA RABBANI CHRISNA","NAUFALYN KOLAN GHAISANI","RACHEL ALYA NADHIFA","RAHISYA SYUNDARI","RAHMA YULIA FAHIRA","RAHMAN ARRAFI","RAUFA GHANI APRILIAN","RAZIQ HANAN FADHILAH","REVALDO AGUSTIN","SELVIA NAJIBAH AZMI","SHELLA OKTAVIANI SAFIRA","SITI AINUN RAHMAWATI","TIARA AYU RAHMAWATI","TRI FAHRI ADITYA","WIJDAN FAHKA ALMIRZA","ZAHRA QUROTUL AINI"],"7-C":["ALYA AZ ZAHRA","AQILLA YUMNA ASYAKIRAH","ASMARA SYIFA AULIA PUTRI","ASRAFI AUFA","AZ ZAHRA NURHALIMAH ARIFIN","AZKA PRATAMA","DANDI SAPUTRA","DAVKA RIZQY ANANDA","DEANDRA JIHAN KAYLANISA HANDOKO","EZA SEPTIAN WIBOWO","FADILAH NUR AINI","FITA ANGGRAENI","HAMIDA ZAHIRA RAMADHANI","HUBAIB AL SYEHAN","KEINDRA CHESTA MAHARDIKA","KEISYA REGINA SALVA","KINARA RATU MALIKA","MUHAMMAD RAIHAN ZUBAIR","MUTIA AZZAHRA","NAHLA AZELIA ZAIN","NAJMI RAMEYZA ASYLA","NAURA FELLYSHA AZ ZAHRA SUTRISNA","NAURA ZULFA MUTOHAROH","NEYSKA NAILA PUTRI","NGIBADUR ROHMAN","NINDYA YAFI NAWARETI","OKTADA SATRIA HADI UTAMA","REGAN TRISIANANDA EL AZZAM","REIHANA SIDQIA SAKHI","RORRIE WIJAYA","WAFIKA AQILA ZAHRA","ZEFFANA NOVALISA"],"7-D":["ABRAHAM ALEXI PRATAMA","AHMAD FERDI ARDIYANSYAH","ALI ACHSAN YAZID","AQILAH SHAFA QURRATUL'AIN","AZKA AIDAN SYAH","BACHTIAR FAIQ HENZA DHINATA","CHIKA AZZAHRA UMAMI","DESWITA RAHAYU","DIMAS PUTRA PRATAMA","FACHRI MAULANA AZIZ","FAIQA NUR AINI","GALANG DAFFA PRATAMA","HAFID ADZKIA NUGRAHA","HAFIZA KHAIRA LUBNA DIANDRA","INAYA AZMI ATHIFA","KANAYA SAFEEA LAIMUNA MARIZAL","KEENAR AFRIN GHANIA","KESYA UTAMI ZAHRA","MAHAR FAOZAN","MARSYA NAYA RISKYANA","MEVI RIFDA NADHIFA","MIKHALEA SYAFFA MERIZA","MUHAMMAD ALFAHRI","MUHAMMAD RIECHO FERARY","RISKI BAGUS SANTOSO","SAWLY DEDARI AMBERWANGI","SHAKILA KHANSA RAMADHANI YUDISTIRA","SHEILA CHASNA FARADISA","SIDQIA NURUN MAULIDA","SITI RAHMAWATI","WINDA FERIYANA","ZAHRA FATHARANI SURAHMAN"],"7-E":["ACHMAD ALWI IKTAFA","ANGELA DINI SALSABILA","ANNISA FAIHA SAKHI","AS SHYFA NUR AENI","AULIA IZZATUNNISA","AZKA NAUFAL MOISSANI","CHESTA AKIFA SAKHI PURNOMO","CLARA CLAUDYN RACHEL","DHAFITHA AQILAH RAHMAH","ELSA SETIANINGSIH","FADHIL PUTRA PRATAMA","FAHRI ABDULLOH SIDIQ","FAIREL GIAN RAMADHAN","FARREN ABHINAYA PRAMESTI","FIDYA ADZKIYA","GRATIA CHANDRA PRATISTA","HAFIZH ABHIPRAYA","IZZA NAFISAH SETYAWAN","JIHAN LATIFAH ZAHRA","LIDYA ALYA PUTRI","LUTFI SAKHI ZAIDAN","MUHAMAD AKSAY","MUHAMMAD SYAMIL AHSAN AL FATIH","NABILA OKTAVIANA","NADA FAJRIA SALSABILLA","NAZHIFFAH ALIANA YANUAR RAHMAH","RAFA ALDRIC VALIANT","RAFFA AHSAN NAUFAL","SHERYL SHEILANAFIA","TSANIA QURROTA A'YUN","WILDAN NURIL UMAM","YUMNA FAHIRA IMRON"],"7-F":["AQELLA QAIREEN NIZZA","AQILA VIANKA HANUN","ARIKA TALITA SALSABILAH","ATHA ARIESTA ABINAYA","ATHARIZZ CALIEF RAMADHAN","AZKHA ALDRICK SUSANTO","CHEYLIE ANINDIA KARO","DEANDRA CANTIKA PUTRIA MARTHA","DUTA FEBRIAN NUR HADI","EFRATA OKTA PRADITYA","FEREL ZHAFRAN KHAIRY","GEBBY MAHARANY","HAFIZHATI ASNAIKA ISTIJABAH","HANNAN PUTRI CAHYA UTAMI","JABALLAH KHAN IBRAHIM","JENIS PUTRI ZAHIRA","JIBRAN AKBAR WIJAYANTO","KIRANIA AZ ZAHRA LATIFA","KRISHNA ALI YUSUF","MASDA GLORIA MANIK","MAULIZA KHALIFAH","MIKAYLA KHAIRA QALBI ANURSY","NADYA ALYSSA AZZAHRA","NADYA DIRA HILMIYA ADILA","NEVAN FABIAN YUSUF","RAFIQ ATTHARIZ RIZQI","SAMUEL STEVEN RUSMANTO","TRI BUDI SETIAWAN","WAVI APRILIA ROSADI","WIENSYA GHAISANI RAHMAN","YAFIQ SALMAN MUZZAFAR","YUANDHIRA PRAMESWARI"],"7-G":["ABBAD RINDI NAILUN NABHAN","ADZKIA SAMHA SAUFA","AKHMAD SIROJUL ANAM","ANINDITA PUTRI PRIAMBODO","AQILA NADINE IZZATUNNISA","AYISY AL-KAISYU HUSNIL FADILLAH","BALQIS APRILIA","BIAN KHALIL RAMADAN","CATALEYA DAMARA UTAMA","CINTA OKTARI","DELLA STEFANY","DZAKI SYABIL TSABITAH","FARAH NAFIISAH","FARHAN YOGA HADIARTO SULISTYO","FERBIYAN LUTFI FUAD","GIPTA EMBUN MAHESWARI","HANAN LUTHFI ADYATAMA","KHAIRUNNISA QURRATU'AINI","NAURA ADZKIA SAUFA","NETA MULYA SIFANA","RAFIFAH AQILA SAPUTRI","RASYA ADITYA PRATAMA","RASYA HAFIZT ALVARO","RENATA NAURA FAUZAHRA","REYHAN CAHYA PUTRA","REYSA DEPITA APRILIA","ROZAAN HASSAN SUBARKAH","SYAQILA HAFIZAH","TASYA URAHMAH CAHYO","THALITA CAHYA KAMILA","UBAY BACHTIAR","ZAVIRA SHINTA HAKIM"],"7-H":["ABIYASA GODIT","ADHYASTA RAFANDRA PRIYONO","ALTAF RIFAI ASADEL","ALVAN ANANDA","ALVINA SISIDILA PAMBUDI","ANNAJWA GUMAISYA IMAMA","ARARYA AZYA ZAYYAN TRIATLANTA","ARFAN FATIH ALFAIZ ARISANDI","ARKHA ALFARIZQI","ATHAYA HASSYA MUHINDO","AYASOFIA JADIDAH WINATA","AYSHA PRAMESWARI MIKOLI","BIMA INDRAPRASTA WIBOWO","CARLISA NAURA SYIFANA","DWI EKA PUSPITA SARI","GILBERTUS KEI SANTOSA","KAHLIL PRAMUDYA FATIH AL SUNNI","KHAWARIZMI SAKHA PAVNAFARA","MAHESA RANDU","MARCHEL NUR FAIZI","MASHA DWI LESTARI","MUHAMMAD SULTHAN NADJIB ALIMULLOH","NAFAZIA ARZANI","NIZAR HIMAWAN WIDYADHANA","NUR QODRI AZIZI","SAFANA ZAHIRAH KUSUMA","SITI EKA NUR SABILLAH","TARISTA NURMASARI","TAUDRI SYAYIDUL FADILLA","VIVI AMEILIA PUTRI","WARDATUN NAFISAH","ZAHID TRESNAYAN ICARDI"],"8-A":["AAS KHUMAIROH","ADELYA SAFITRI","Ahmad Ilyas","AKHDAN AHZA ATHAYAA","ALBERT HENDERSON","ALMER NAUFAL MUNTAHA","ANGGA DRAMA SETIA","AQEELA FATHIDHIA AZZAHRA","ASKURI HADI PUTRA","AZHRYL NAFFEZA","AZKARENDRA PRANAJA","Bintang Alfito","BINTANG SINAR GALAXI","CHAEZZA TEONA","CITRA WIDHI PRAMESTI","DAFFA AXELLINO ALVARO","DIKA REFALDY","FAISAL HIDAYAT","Janeeta Hasna Najla Humaira","KEYSHA PUTRI ZAILANI","NAFILAH TSANI AFIRA","Nafisa Dwi Apriliyani","NAFISAH HILWANA FATHMA","RAYSA MUTHIA ARDIANSYAH","REZA APRILLIANO PUTRA WIDODO","SENDY KANZA APRILIO","SITI AISYAH","STEFI OKTAVIANI","SYAHLAA KHAIRUN NISA","SYIFA USSA'ADAH","Tiara","YUMNA FAUZIYYAH"],"8-B":["ABYAN CHOIRIZA NUR ANAN","ADINDA AZRA ZERLINA","ADIT MUHAMAD ILHAM","ALFHIA TAZKIYATUN NAFISAH","ALVINA NAVRATILOVA","ARYA YUSUF AL IKHSAN","AUFA KURNIA SUTOPO","BAGUS ARIF PRATAMA","BIMA AL VARO","DANISH RAFARDAN PRADIPTA","DINDA LINTANG KINASIH","DINDA PUTRI MAYSIANTI","FADIA MINA ARIBI","HANIF IBNU PRASETYO","HILMI NUR AHMAD HIDAYAT","IKBAL FIRMANSYAH","Iqsan Permadi","KARISA ADELLIA PUTRI","KHAIRA WILDA FADHLINA","MALINA AULIYATUL HUDA","NABILAH SYARIFAH","NAJWA SHAQILLA RIZKY","NATHAN NUR SYAPUTRA","NAUFAL ZIDANE ARIANTO","Nazifa Mecca Apricia","RAFI YAZID ZAEDANI","Rayan Naurah Putri","Seli Marselina","SYAFIQ RAFARDHAN","SYIFA ATIKA ROFIQOH","VALENDRA ALFIANSYAH","ZAHRA RAMADHANI"],"8-C":["ADNAN IZWAR SAHID","AHMADA ZIGAN ASFAHANI","ANZIO RAKHA OKTAKYANO","AQILA UZMA SAFIRA","ARDHAN AFFIQ EL GHANIE","Arfagusfi Karel Ibrahim","ARKA KIANDRA RUSMANA PUTRA","ASHA LUSIANA PRATIWI","AZIZAN AHSANUL MAKARIM","BELLATRIX JASMINE MUMTAZACH","BERTHA NAFISA","BINTANG BARA RAMADHAN","CELSY NUR AZIZAH","DEDE ANIKLAH","DUTA WIRATAMA","EKA RAYA RAHMADHANI","HAFIZ RAFI ZULAFA","Hanka Pratama Asardiansyah","HILMI SHAFIYAH HUSNA","JAZZKHYA AULIA EFFENDI","KAUTSAR ASY SYAFI'I","LILIAN YOLAN SAMODRO","NAUFAL FAIS ABDILAH","NAZHRIEL ALFAN BUDIAWAN","RADJA TSAQIIF AL MAJID","RASYA FEBRIYAN PUTRA WIDIYANTO","SHAQINA ZAHRA AFIFA","SILVIANA SITI SANTIKA","TALITHA NAVA SALSABILLA","TRIFA RIFANI","WAFFY ZAHARANI","ZAKIA AKBAR NOOR JONAH"],"8-D":["ABDULLAH ARKENZY SUPANGKY","AERLANGGA SATRYA PUTRA ELEANUR","ALFINDO KRIDA MAHAMERU","ALVARIZI NAFFI IKHSANI","ANGELIA SUNUWAR","AZZAHRA PUTRI APRILIA","BAGAS YUDHA GUNAWAN","DEWA DAMAY PUTRA SATRIA","DZAKIYA TALITHA SAKHI","ELLEN FIYAN FINOLA","FADLY WIJAYANTO","FAHREZI SAPUTRA","FATHAN BAGASKARA","FUTIQ CHUMAILATU AZ ZUHRIYYAH","HAIQAL ALDY FIRMANSYAH","JULPAH ASHIMAH AWATHIF","Kenzie Evan Al Fakhri","KINARA SHAQILA GHAISANI","Muhamad Fahmi Ardiansyah","NAELLA RIHANA AL JANNAH","NAILA AFIFA FITIA","Nazilla Felisa Putri","NURUL QOLBI","PANDITYA LINDU WIRASANA","RAVAEL AFRILLANA SAHPUTRA","RHEA YUMNA MAHYA","SATRIYA EGA WARDHANA","SYAFIQ ABID ANAQIE","SYAQHILLA AZYA MAHEERA","Syifa Faizah Anbar","Yasinta Nur Azizah","ZASKYA ELYA ZAHRA"],"8-E":["ALLIN QERIYELL AGUSTIN","ALVIN ZIDNA FAQIH","ANNISA CAHAYA ROMADHONA","BAGAS SAPUTRA","CAMELIA AZAHRA","CHIARANISA RAMADHANI","CHIKO SEPRIYAN ZAINAL","DAFFA ARYA GHOZA","EMILIA","FAQIH AIS ARIZKI","FEBY MAURA AZHARIYAH","FERDIAN PRATAMA AL LATIEF","FILBERT ARJUAN FIRDAUS","IGNASIUS GALIH BAGUS EKANDRE","KEVIN MAULANA ALFAREZY","MELI NUR AULIA","MELLA FITRIANA","MUHAMMAD AZKA RIDHOL MUFTI","NADHIRA BATRISIYA AZ - ZAHRA","NAJMI ALIF MURSYIDA","NANDA KAIYLA IZZATUL JANA","RAKHA MULIA AIMAN","RANGGA YUDHA PRIWIBOWO","SAB'AH HANIF AGUS SETIAWAN","SAFA SUCI AGUSTIN","SAKILA HARISA SALSABILA","SATRIA AGYA TATARE DWI DAYA","SILVYA SEPTIANI","SYLA RENITA PERLIE","Tian Pandhu Iswarkhah","Wahyu Febriansah","ZULFA NUR NAFI'AH"],"8-F":["AHZA DANNISH ARIFIN","ALISA RAHMADANIA PUTRI","ALMAS NAUFAL RIFAT BAKHTIAR","Ani Sarohfa","ANINDRA DHIMAS WARDHANA","ARGIAN RAMADHAN","ASVIATU ZUHRO","ASYIFAH AMELIA PUTRI","BAGAS PUTRA ARDIANSYAH","BAGUS MAHARDIKA RAMADHAN","BASKARA DWI PUTRA","CALVIN YOGA PRATAMA","CHESILIA PUTRI ISKANDAR","FADIYAH HAMMAM","FADLAN FUADI","FAEYZA NUZULA RHAMADANI","GHAITSAA AZZAHRA","Hafiz Zalfa Ardika","HILAL AZIZ FATKHUROHMAN","KANZA PATRICIA","Ma'ruf Amin","MELLI FITRIANI","MUHAMMAD RIZQI RAMDHANI","NAFIEZ JORDANSYAH HARIS","NAJWA FADILA TURROHMAH","RAFA NURI MASAID","REYNESHA GALLENA KAENDRA ZEIN","Salsa Bella Saputri","Syafia Aqilla Indah Quienera","Tsaniya Qonita Larasati","VELLA DWI ALYA SAPUTRI","ZAFIRA NADIA PUTRI"],"8-G":["AFFAN BARRA KHAIRULLOH","ALIYATUZ ZULFA","AMMAR HANAN BAGASDITYA","ANGGITO ABIMANYU PAMBAYOEN","ANNISAA NADHIRAH AULIA","ARIF NABHAN","BELA AMELIA","Chairul Nizam","Davian Permana","Faiq Kurnia Wijayanto","FAKHRI MAULANA SHIDQI","FARIDATUL PRATIWI","GYSELA DWI AYU","IJLAL GHAISAN DIVA","Jamilah Khoyru Naysa","KAYLA EILIYAH AZMI","MAULANA RENDI PRATAMA","MYISHA AYU","NAFIL FERNANDA PURWADI","Naya Tri Suryana","NIZAM JAUHARI","NOUVAL KHOERUL ADZAQI","Olivia Fitrianah","PANDANAYU DIAH KUNCORO","RAAIF ABDUSSYAKUR","RAIKHAN RISKY FIRMANSYAH","RAKHA INDRA PALUPI","RANIA RAHMA RAHADATUL'AISY","RESTY RAHAYU","Salsabila Ma`wa","SWETA AURIN BELFARISKA","WILDA SYIFA AZ ZAHRA"],"8-H":["ALEXA VALENTINA YUSLIN","ALVIN KHAIRI ADZKIA","ARJUNA ADHA","ASYAM AUFAA RASENDRIYA","AUDREY QUEENA NIESHA AZZAHRA","AZKIA BIKRUM SAKHI","BASITH FAWWAZ MUMTAZAT","CANDRA KIRANA","CYNTHIA NUR ROHMAH","DEANDRA MAHESWARI SANTOSA","DIYAN FELANI","Faizal 'Uqba Nugroho","FAUZAN MU'AMAR","HASNA AUDINA PUTRI","INDAH NUR AINI","KIANDRA SEKAR GANTARI WIBOWO","Mahib Sultan Alvaro","MUHAMMAD ZIDAN AZZAKY","NARENDRA RADINKA ADZIM MUNTAZHAR","NAZWA MARIYAH IRBAH","Nazwa Naysha Irhamna Al Arief","Priyanka Yajna Sumbiyatul Zakiyah","RAFA ZULFIKAR MAULANA","RANI NURMALA","REISHA JILAN PUTRIANTI","RENATHA LOVELY DEAN","SABIA KARENZI WIBOWO","SABIYA FRITZI FEBISHAFIRA","TSAMARA UFAIRA AZKA NUR","VIANNA VALERIAN","WIBAWA PUTRA SUGIHARTO","WILI MUHAIKAL"],"9-A":["ADELINE RIF'AH QOTRUNNADA","Adrian Nur Ilham","AGUNG NUR SAPUTRA","ALYUDHA PUTRA ELARIANTOKO","ANDHIKA FAVIAN MAHESWARA","ANINDYA MAHYA MAHESWARI","AURA HELENA","AYU DINA PUSPITA","CAHYA BAGUS SAPUTRA","CITRA SYAHRINI","DAMAS SYAFIQ IBRAHIM","DESIFATUL ZHAFIRA","DEVITA PUSPITA SARI","DINA PUTRI RAHMADANI","FABELLA PUTRI PERMATASARI","FARHAN ZAKY MUAFFAN SAEFUDIN","FATIH ULINNUHA","Fitria Arzani","KAFFIL ARDIANSYAH","KIRANA ANEU LESTARI","Nabila Septiana Dewi","Rakha Ghiyats Syandana","RAKHA SAPUTRA","REIZAN HILMIAWAN","RESTU KAKA ARDIANSYAH","REYSHA PUTRY","RIZKI ADITIYA ROMADON","SANTI JULIA HARYATI","SITI MARWAH ARDELIA","Welza Alfu Ni'mah Zikraina","ZAWIE FADY","Zlatan Arshavin Qurbani"],"9-B":["ALTHA WAHYU PRATAMA","ASHA EIFFEL","AUDRYE DIVA OKTAVIANA","AURORA YAFI HERNANDES","AZKA EKA PRASETYA","CANDY MARIA ZULFA","Chaila Nanda Syafira","Cleo Fernanda","DADING ADLU MALIK WICAKSANA","DELIA PUTRIANA SARI","EVAN RADITYA WIBOWO","EVANIA APSARINI","FAJAR ARIF RAHMAN","FANI NILAM ASRI","FERDIANSYAH FAUZI","GHIFFARI KEENAN SONGGO APRILIO","GISELA NADIA RAMADHANI","HAYKAL ABDUL ROZAQ","KAYLA FEBRYLIAN","Kenzie Javas Nararya","KHILDA BAITI RAHMA","Lathifatul Irfani","MUHAMMAD MUAMMAR JAYSHA","MUHAMMAD NAFI ARRAZAQY","MUHAMMAD RAIHAN PUTRA PRATAMA","NAVISYA SHEILA INDRIYANI","NAYLA NURI WAROHMAH","PRABU WIN DRAJAT","RETA NIRMALA UMAIRA","ROJAN ROMADHONI WALUYO","SLAMET RIFAI ILHAM ANSOR","TIANBA DAMARA"],"9-C":["Ahmad Sohibun Nasih","ALEXA SILVIA NUR HIDAYAH","ALIF DWI KURNIAWAN","Alif Sodikin","Alina Novita Rizky","Alvin Rayza Kusuma","AMANDA DWI FEBRIANA","ANNISA KHAIRANI RUSYDA","AZZAKIA NIMATUL DUHIYA","BINTANG ISLAMI FAUZI","CINTA YUANESI FELLYSA","DESINTA CAHYANINGSIH","DIANA PUTRI KUSUMA DEWI","FABIAN MAULANA MUSTOLIH","FAJAR RAIHAN FIRDAUS","Farhan Deska Wiguna","FAUSTINA THEODORA SABATINI","GHINA DESTIANA","MARKAFI ARIF FADLI","Muhamad Azmy Rayhan Firdaus","NAIMA AYUNDYA EKA RAMDANI","Nisa Awaliya Putri","RAFKA RAFFASYA ARRAYYAN MUSTANGIN","RAIHAN AHMAD BUNAYYA","RAIHHAN NURRAHMAN","REVANIA DHEA UTAMI","SYIFA SALSABILA","TAUFIQ NIZAM PRATAMA","TRIANA NURFADILA","Yaffi Nova Dwi Prasetya","ZAHIRA GITA BERLIANA AHMAD","ZAINUL ANAM"],"9-D":["ADAMARTHA IKHSANI","ARUNDINA WINDU KINANTI","BELLA NOVITASARI","Caca Aulia Ramadani","CHIERA SHAFA JUANSYAH","CIPTA APRILIYANA","DENIS DAFFA ENZY BERLIAN","DHEA ALAMAYSAH","DIANA RIZKI ISTIQOMAH","DIEGO FARRAS AL KHAIRY","EGA RAYAN SAPUTRA","FAIQ ABQORI","HAIKAL WIZANOKO","IHSAN 'AINUN RIYADI","ILHAM RIFQI ARIFIN","KEYZA ASTI ANANTA","Liliana latifa","MUGHNY LABIB LUBAWI","MUHAMMAD ALI BAWAZIR","Muhammad Eza Al Kaesha","MUHAMMAD GUSTI NAUFAL AKMAL","NABILA TUZAHRO","NASRUL FIRMANSYAH","NAZWA DWI MAHARANI","Nur Fajri Budi Purnomo","RAFFI PURIST HARYANTO","RAIHAN PRATAMA","RR ARETA SHAFIRA RAMADHANI","SESILIA AMEGA SAPUTRI","Setiawan Rizky Saputra","WAFIFAH ALYA MUKHAROMAH","Wiedi Taufiqurrohman Ar rasyid","ZASKIA DEWI FITRIANI"],"9-E":["ADRIAN ZAVIER WIJAYA","Alexa Nurmalasari Ayuanda Purwanto","ANNISA NUR OKTA WIJAYANTI","AZKAL AZKIYA ASSYIFA","DENOVAL MICO TRI JAYA","DWI ANANDA RIZKI MUBAROK","FAEYZA KHO'IFAL ARDHI PAMBUDI","Farez Ramgi Pambudi","FARIZ RAMDHAN","FIKRI KHOIRUL ANAM","FLORENZA ARUMDAPTA RUDOHERMADANI","HABLY AL HABIBIE","HAFIIDZ MAJIID","HAZIMATUL FIKRIYYAH ZIDNI","INTAN KHOIRUNNISA","KANAYA ARISTAWIDYA CETTA","KHOERUL MU'TAJAB","LAELA CANDRA DIANTI","MIKAEL ALLAN REYHAN HARTOKO","MUHAMMAD DIAZ DWI PRAYOGHA","NADRA AMALIA SAFATI","Nilam Sechar Sari","PUTRI APRILIA YASMIN","RAFFA ZAMMY ADISTY BRIANATA","RANDI PRASETYA","RANIA LAILA PUSPA","RINDI DWI CANTIKA","RIZKY ANDIKA PRATAMA","SALSA NOVIA ZAHRA","SHINTA AZAHRA","SYAFIQ ZAIDAN RABBANI","SYIFA VIANTIKA SALSABILA","VANESSA NATHANIA","YOANA YOANITA PUTRI"],"9-F":["ADI CAHYADI NINGRAT","AFNAN DARWIS SAPUTRA","AGSAN RAGIL MAULANA","AHMAD AVICENA","ALIKA RINJANI","ANANDITA PERMAESWARI","APRILLIA PRATIWI","Arif Setiawan","Arkenzi Putra Denian","ASRAFA KHEYLA NUR AZIMA","BAGUS ISRO RAHMAWAN","CAHAYA CITRA AL BAROKAH","CHARYN IZZAH ZHAFIRAH","DANDY FIRMANSYAH","Defanno Aryasatya Fahreza","DHAMMA ALFARO WALLYUDDIN","FADHILA AULIANINGTYAS","FAEYZA PRADANA PUTRA","INDIRA KINANTI RAYESHA","KHAIRA PUTRI ANDINI","Khusna Zulfa Indriyana","LUTHFI HADIWIJAYA","MESSI VICTORIA SETIAWAN","NIKITA QUEENCYLA AGATHA","ONADHIO MASYAHID","RASYA RAMADHAN","REFIATUN SOLEHAH","REZQY DWIYANTO","SILFIA WIDIA PUTRI","STEVANI PUTRI HARTANTI","Syifa Maharani","Tazkia Anjani Nur Alwi","VIRGINIA AURELLIA PUTRI AZZAHRA","ZHORIF TAKIY"],"9-G":["ALYA ASHWI PUTRI AMIRA","ALYAA DIINAAR ADFRIANI","ARFA BIRIZQI FADHLURRAHMAN","AYUNI FEBRI ARYANTI","DANARA HADI PERMANA","DEWANDRA RIZKI WICAHYO","DZAKY ASHAR MAHARI","FARHAN RAMADANI","FATIKHATUNNISA AZZAHRA","FIRSTAN HAIDAR ALZENA","GRIFITS RESCHILA BINDI","HABIB WIDIADI","HANI KHAJIJAH MA'RUROCH","KHALLIFATUR MUHAMMAD RIZKY","KHANSA FAUZIYYAH","LULA FITRI RAMADHANI","MUHAMMAD RIF'AT NURROHMAN","Nazila Azzahra Ramadhani","PRATAMA EL RHASYA MAULANA","QIARA NURANISSA IRAWAN","RAIHAAN AZHAR FAHREZA","RESTU DWI SAPUTRA","RIFALDI LUKMAN","RIZKI ADITYA RAMADAN","RIZKI NADHIRA YUMNA RAMADHANI","RUBY NOVAL NURHIDAYAT","SAMM MANUEL BAHTIAR","SELVI IHAYATUN MUKAROMAH","UMI SANGADAH","VANESYA AYU ANDINI","ZAHRA ARUM BERLIANI AHMAD","ZENA OCTAVIOLA"],"9-H":["ADINDA AZARINE AZKA CAHYADI","AGNIS FEBYANA GINATA","AHMAD AL-BAIHAQI","AJRIN FAZZILLAH","Alya Marvita","ARDHIONA SYFA ANDARU","BARI ARYAGUNA WIBAWA","DEANDRA OLIVIA ADISTI","DEVITA HERFYANA CHOIRUNNIDA","DINDA AISYAH NUR FADILLAH","DISTY AULIA PRAMESTI","Dzikra Aliya Bilqis","IZZ BARRA SAKTI NABIHAN","KASIH MUTIARA FITROH","KHANSA ZANETA NAFISAH","LAKEISHA SABIA ALZENA","MARIA ANASTASIA","MARSYA KHALIFAH PUTRI","MUHAMMAD KHOERUL ANAM","NADHIF NIJANANDA AJIE","NAKEIZHI TALITHA PUTRI","NIKEISHA AYU NASYITHA","NOVA NOVIA","RAFFA PURIST HARYANTO","RAISYA ADELIA HASNA","RAYES AL FAWAZ BAGASTAMA","RIZKI NUR FADILAH","SAFIRA FAJADATUZZAHRA","SYAFIRA MAULANIA RAHMAH","VALERIANA DIVIN AQUALINI","WAFA KHOIRUNNISA JANWARUDIN","WAHDANIYATUL LATIFAH"]};
+var KEYS=Object.keys(ROSTER), NIN=18, LS='nilai-rapor-smpn1majenang-v1';
+var IMAP=[2,3,4,5,6,7,8,9,11,12,14,15,17,18,20,21,23,24];
+
+/*CALC-START*/
+function avg(a){var s=0,n=0;for(var i=0;i<a.length;i++){if(a[i]!=null){s+=a[i];n++;}}return n?s/n:null;}
+function calcRow(v,o){
+  var ns=[],i;
+  for(i=0;i<5;i++){var a=avg([v[6+2*i],v[7+2*i]]);ns.push(a==null?(o.skipNS?null:0):a);}
+  var base=avg(ns), z=avg([base,v[16],v[17]]);
+  return {ns:ns,base:base,z:z==null?0:z};
+}
+function classCalc(c,o){
+  var rows=c.rows.map(function(r){var x=calcRow(r.v,o);x.filled=r.v.slice(6).some(function(q){return q!=null;});return x;});
+  var pool=o.skipUnfilled?rows.filter(function(r){return r.filled;}):rows;
+  var max=null,min=null;
+  pool.forEach(function(r){if(max==null||r.z>max)max=r.z;if(min==null||r.z<min)min=r.z;});
+  var w=Math.min(1,Math.max(0,(o.eq||0)/100)),n=pool.length;
+  var ok=n>0&&max>min&&isFinite(c.hi)&&isFinite(c.lo);
+  var up=0,upSum=0;
+  rows.forEach(function(r){
+    r.k=null;
+    if(!ok||(o.skipUnfilled&&!r.filled))return;
+    var lin=(r.z-min)/(max-min),less=0,i;
+    if(w>0){for(i=0;i<n;i++){if(pool[i].z<r.z)less++;}}
+    var pr=n>1?less/(n-1):0;
+    var h=c.lo+((1-w)*lin+w*pr)*(c.hi-c.lo);
+    if(o.noLower)h=Math.min(100,Math.max(r.z,h));
+    r.k=h;
+    if(h>r.z+1e-9&&r.filled){up++;upSum+=h-r.z;}
+  });
+  var f=rows.filter(function(r){return r.filled;});
+  return {rows:rows,max:max,min:min,ok:ok,nFilled:f.length,up:up,meanUp:up?upSum/up:0,
+    mean:f.length?f.reduce(function(s,r){return s+r.z;},0)/f.length:null};
+}
+/*CALC-END*/
+
+var $=function(id){return document.getElementById(id);};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+var nf=new Intl.NumberFormat('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2});
+function f2(x){return x==null?'–':nf.format(x);}
+function f0(x){return x==null?'–':String(Math.round(x));}
+function numStr(x){return x==null?'':String(x).replace('.',',');}
+function parseNum(t){t=String(t).trim().replace(',','.');if(t==='')return {v:null};var n=Number(t);return (isFinite(n)&&n>=0&&n<=100)?{v:n}:{bad:true,v:null};}
+
+var storageOK=true;
+function lsGet(){try{return localStorage.getItem(LS);}catch(e){storageOK=false;return null;}}
+function lsSet(s){try{localStorage.setItem(LS,s);return true;}catch(e){storageOK=false;return false;}}
+
+function freshState(){
+  var classes={};
+  KEYS.forEach(function(k){classes[k]={hi:91,lo:81,rows:ROSTER[k].map(function(n){return {n:n,v:Array(NIN).fill(null)};})};});
+  return {v:1,cur:'7-A',demo:false,
+    meta:{mapel:'',guru:'',nipGuru:'',sekolah:'SMP Negeri 1 Majenang',kepsek:'Kasmiyana Sulistiowati, S.Pd. Mat., M.Pd.',nipKepsek:'198503042009032009',tempat:'Majenang',tanggal:'',semester:'1',ta:'2026 / 2027'},
+    opts:{rational:true,skipNS:true,skipUnfilled:true,eq:40,noLower:true},classes:classes};
+}
+function seedDemo(S){
+  var seed=7;function rnd(a,b){seed=(seed*1103515245+12345)&0x7fffffff;return a+Math.round((seed/0x7fffffff)*(b-a));}
+  var rows=S.classes['7-A'].rows;
+  rows.forEach(function(r,i){
+    if(i>=rows.length-2)return;
+    for(var c=0;c<4;c++)r.v[c]=rnd(70,100);
+    for(var k=0;k<4;k++){r.v[6+2*k]=rnd(55,98);r.v[7+2*k]=rnd(75,100);}
+    r.v[16]=rnd(58,95);
+  });
+  S.demo=true;
+}
+function normalize(raw){
+  var S=freshState();
+  if(!raw||typeof raw!=='object')return S;
+  if(raw.meta)Object.keys(S.meta).forEach(function(k){if(typeof raw.meta[k]==='string')S.meta[k]=raw.meta[k];});
+  if(raw.opts&&raw.opts.rational){S.opts.skipNS=!!raw.opts.skipNS;S.opts.skipUnfilled=!!raw.opts.skipUnfilled;
+    if(isFinite(raw.opts.eq))S.opts.eq=Math.min(100,Math.max(0,Number(raw.opts.eq)));
+    if(typeof raw.opts.noLower==='boolean')S.opts.noLower=raw.opts.noLower;}
+  if(raw.classes)KEYS.forEach(function(k){
+    var rc=raw.classes[k];if(!rc||!Array.isArray(rc.rows))return;
+    var c=S.classes[k];
+    if(isFinite(rc.hi))c.hi=Number(rc.hi);if(isFinite(rc.lo))c.lo=Number(rc.lo);
+    c.rows=rc.rows.filter(function(r){return r&&typeof r.n==='string';}).map(function(r){
+      var v=Array(NIN).fill(null);
+      if(Array.isArray(r.v))for(var i=0;i<NIN;i++){var x=r.v[i];v[i]=(typeof x==='number'&&x>=0&&x<=100)?x:null;}
+      return {n:r.n,v:v};});
+  });
+  if(KEYS.indexOf(raw.cur)>=0)S.cur=raw.cur;
+  S.demo=!!raw.demo;
+  return S;
+}
+var S;
+(function(){var t=lsGet();if(t){try{S=normalize(JSON.parse(t));}catch(e){S=null;}}
+  if(!S){S=freshState();seedDemo(S);}})();
+
+var saveTimer=null;
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(function(){
+    var ok=lsSet(JSON.stringify(S));
+    var d=new Date();var hh=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
+    $('saveState').textContent=ok?('Tersimpan di peramban ini · '+hh):'Tidak bisa menyimpan di peramban. Unduh cadangan.';
+  },350);
+}
+
+var tab=(location.hash||'').replace('#','');if(['input','rapor','rekap'].indexOf(tab)<0)tab='input';
+var cls=function(){return S.classes[S.cur];};
+var cache=null;
+
+/* ---------- picker ---------- */
+function progress(k){var c=S.classes[k],n=c.rows.length;var f=c.rows.filter(function(r){return r.v.some(function(x){return x!=null;});}).length;return n?Math.round(100*f/n):0;}
+function renderPicker(){
+  var h='';
+  ['7','8','9'].forEach(function(g){
+    h+='<div class="prow" data-g="'+g+'"><span class="plabel">Kelas '+g+'</span>';
+    KEYS.filter(function(k){return k[0]===g;}).forEach(function(k){
+      h+='<button class="chip" data-g="'+g+'" data-k="'+k+'" aria-pressed="'+(k===S.cur)+'" style="--p:'+progress(k)+'%" title="'+progress(k)+'% siswa sudah ada nilai">'+k+'</button>';});
+    h+='</div>';});
+  $('picker').innerHTML=h;
+}
+function refreshChips(){
+  $('picker').querySelectorAll('.chip').forEach(function(b){b.style.setProperty('--p',progress(b.dataset.k)+'%');});
+}
+
+/* ---------- input grid ---------- */
+var rowEls=[];
+function buildGrid(){
+  var c=cls(),h='<thead><tr>'+
+  '<th class="sl c-no t1" rowspan="3">No</th><th class="sl c-name t1" rowspan="3">Nama siswa</th>'+
+  '<th class="t1 sep h-opt" colspan="6" title="Tidak wajib diisi dan tidak masuk nilai rapor">Formatif · opsional</th><th class="t1 sep h-sum" colspan="15">Asesmen sumatif akhir lingkup materi</th>'+
+  '<th class="t1 h-as" rowspan="3">ASTS</th><th class="t1 sep h-as" rowspan="3">ASAS</th><th class="t1 h-z" rowspan="3">Nilai<br>rapor</th><th class="t1 h-f" colspan="2">Konversi</th></tr><tr>';
+  for(var i=1;i<=6;i++)h+='<th class="t2 h-opt'+(i===6?' sep':'')+'" rowspan="2">TP-'+i+'</th>';
+  for(i=1;i<=5;i++)h+='<th class="t2 h-s'+i+(i===5?' sep':'')+'" colspan="3">Sumatif '+i+'</th>';
+  h+='<th class="t2 h-f" rowspan="2">Hasil</th><th class="t2 h-f" rowspan="2">Bulat</th></tr><tr>';
+  for(i=0;i<5;i++)h+='<th class="t3 h-s'+(i+1)+'">Tes</th><th class="t3 h-s'+(i+1)+'">Non tes</th><th class="t3 h-s'+(i+1)+(i===4?' sep':'')+'">NS-'+(i+1)+'</th>';
+  h+='</tr></thead><tbody>';
+  c.rows.forEach(function(r,ri){
+    h+='<tr><td class="sl c-no">'+(ri+1)+'</td><td class="sl c-name"><div class="nm"><input class="nmi" data-r="'+ri+'" value="'+esc(r.n)+'" aria-label="Nama siswa '+(ri+1)+'"><button class="x" data-del="'+ri+'" title="Hapus siswa" aria-label="Hapus siswa">✕</button></div></td>';
+    function cell(ci,cl){return '<td'+(cl?' class="'+cl+'"':'')+'><input class="g" inputmode="decimal" autocomplete="off" data-r="'+ri+'" data-c="'+ci+'" value="'+numStr(r.v[ci])+'" aria-label="'+esc(r.n)+', kolom '+(ci+1)+'"></td>';}
+    for(var ci=0;ci<6;ci++)h+=cell(ci,'opt'+(ci===5?' sep':''));
+    for(var k=0;k<5;k++)h+=cell(6+2*k,'gk'+(k+1))+cell(7+2*k,'gk'+(k+1))+'<td class="calc gk'+(k+1)+(k===4?' sep':'')+'" data-ns="'+k+'"></td>';
+    h+=cell(16,'gk6')+cell(17,'gk6 sep');
+    h+='<td class="calc zc" data-z></td><td class="final" data-k></td><td class="final fb" data-b></td></tr>';
+  });
+  h+='</tbody>';
+  $('grid').innerHTML=h;
+  rowEls=[];
+  $('grid').querySelectorAll('tbody tr').forEach(function(tr){
+    rowEls.push({ns:[].slice.call(tr.querySelectorAll('[data-ns]')),z:tr.querySelector('[data-z]'),k:tr.querySelector('[data-k]'),b:tr.querySelector('[data-b]')});
+  });
+  buildCards();
+}
+
+/* ---------- kartu siswa (HP) ---------- */
+var cardEls=[];
+function buildCards(){
+  var c=cls(),h='',k,i;
+  function inp(r,ci,lab){return '<label class="cf"><span>'+lab+'</span><input class="g2" inputmode="decimal" enterkeyhint="next" autocomplete="off" data-r="'+r+'" data-c="'+ci+'" value="'+numStr(c.rows[r].v[ci])+'" aria-label="'+esc(c.rows[r].n)+', '+lab+'"></label>';}
+  function ro(lab,att){return '<div class="cf"><span>'+lab+'</span><output '+att+'></output></div>';}
+  c.rows.forEach(function(r,ri){
+    h+='<details class="sc"><summary><span class="sn">'+(ri+1)+'</span><span class="snm" data-cn>'+esc(r.n)+'</span><span class="sv"><b data-cb></b><small data-cz></small></span></summary><div class="sb">';
+    h+='<label class="cf wide"><span>Nama siswa</span><input class="nmi2" data-r="'+ri+'" value="'+esc(r.n)+'"></label>';
+    for(k=0;k<5;k++)h+='<div class="srow gk'+(k+1)+'"><b>Sumatif '+(k+1)+'</b>'+inp(ri,6+2*k,'Tes')+inp(ri,7+2*k,'Non tes')+ro('NS-'+(k+1),'data-cns="'+k+'"')+'</div>';
+    h+='<div class="srow gk6"><b>ASTS &amp; ASAS</b>'+inp(ri,16,'ASTS')+inp(ri,17,'ASAS')+ro('Rata lingkup','data-cbase')+'</div>';
+    h+='<div class="srow res">'+ro('Nilai rapor','data-cz2')+ro('Konversi','data-ck')+ro('Bulat','data-cb2')+'</div>';
+    h+='<details class="fm"><summary>Formatif (opsional, tidak dihitung)</summary><div class="fmg">';
+    for(i=0;i<6;i++)h+=inp(ri,i,'TP-'+(i+1));
+    h+='</div></details><button class="cdel" data-del2="'+ri+'">Hapus siswa</button></div></details>';
+  });
+  $('cards').innerHTML=h;
+  cardEls=[];
+  $('cards').querySelectorAll('details.sc').forEach(function(d){
+    cardEls.push({nm:d.querySelector('[data-cn]'),cb:d.querySelector('[data-cb]'),cz:d.querySelector('[data-cz]'),
+      ns:[].slice.call(d.querySelectorAll('[data-cns]')),base:d.querySelector('[data-cbase]'),
+      z2:d.querySelector('[data-cz2]'),k:d.querySelector('[data-ck]'),b2:d.querySelector('[data-cb2]')});
+  });
+}
+function updateCards(){
+  if(!cache)return;
+  cache.rows.forEach(function(r,i){
+    var e=cardEls[i];if(!e)return;
+    e.ns.forEach(function(o,k){o.textContent=r.ns[k]==null?'–':f2(r.ns[k]);});
+    e.base.textContent=f2(r.base);
+    e.z2.textContent=f2(r.z);e.k.textContent=f2(r.k);e.b2.textContent=f0(r.k);
+    e.cb.textContent=r.k==null?'–':f0(r.k);
+    e.cz.textContent=r.filled?'rapor '+f2(r.z):'belum diisi';
+  });
+}
+function updateComputed(){
+  var c=cls();cache=classCalc(c,S.opts);
+  cache.rows.forEach(function(r,i){
+    var e=rowEls[i];if(!e)return;
+    var v=c.rows[i].v;
+    e.ns.forEach(function(td,k){
+      var has=v[6+2*k]!=null||v[7+2*k]!=null;
+      td.textContent=r.ns[k]==null?'–':f2(r.ns[k]);td.classList.toggle('dim',!has);});
+    e.z.textContent=f2(r.z);e.z.classList.toggle('dim',!r.filled);
+    e.k.textContent=f2(r.k);e.b.textContent=f0(r.k);
+    e.k.classList.toggle('dim',r.k==null);e.b.classList.toggle('dim',r.k==null);
+  });
+  updateCards();
+  renderStats();
+}
+function renderStats(){
+  var c=cls(),k=cache,n=c.rows.length;
+  var best='',worst='';
+  if(k.nFilled){var mx=-1,mn=1e9;k.rows.forEach(function(r,i){if(!r.filled)return;if(r.z>mx){mx=r.z;best=c.rows[i].n;}if(r.z<mn){mn=r.z;worst=c.rows[i].n;}});}
+  function st(cl,l,v,nn){return '<div class="stat '+cl+'"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="n">'+esc(nn||' ')+'</div></div>';}
+  var unf=n-k.nFilled;
+  $('stats').innerHTML=
+    st('c1','Siswa terisi',k.nFilled+' / '+n,unf?unf+' belum ada nilai':'Semua sudah terisi')+
+    st('c2','Rata-rata rapor',f2(k.mean),'sebelum konversi')+
+    st('c3','Nilai asli tertinggi',f2(k.nFilled?k.max:null),best)+
+    st('c4','Nilai asli terendah',f2(k.nFilled?k.min:null),worst)+
+    st('c5','Siswa naik',k.ok?k.up+' siswa':'–','dari '+k.nFilled+' yang terisi')+
+    st('c6','Rata-rata kenaikan',k.ok?'+'+f2(k.meanUp):'–','pada siswa yang naik');
+  var hs='';
+  if(!k.ok&&k.nFilled)hs+='<div class="hint">Konversi belum bisa dihitung: nilai rapor tertinggi dan terendah masih sama, atau target konversi belum benar.</div>';
+  if(k.ok&&unf&&!S.opts.skipUnfilled)hs+='<div class="hint"><b>'+unf+' siswa belum ada nilai</b> dan ikut dihitung sebagai 0, sehingga nilai terendah menjadi 0 dan hasil konversi semua siswa bergeser (sama seperti rumus lama di Excel). <button id="hintUnf">Abaikan siswa tanpa nilai</button></div>';
+  $('hints').innerHTML=hs;
+  var b=$('hintUnf');if(b)b.onclick=function(){S.opts.skipUnfilled=true;$('oUnf').checked=true;save();updateComputed();};
+  drawChart();
+}
+function drawChart(){
+  var k=cache,pts=[];
+  k.rows.forEach(function(r){if(r.filled&&r.k!=null)pts.push([r.z,r.k]);});
+  var el=$('chart');
+  if(!pts.length){el.innerHTML='<div class="chart-empty">Isi nilai di tabel untuk melihat grafik konversi kelas ini.</div>';return;}
+  var all=[];pts.forEach(function(p){all.push(p[0],p[1]);});
+  var lo=Math.min.apply(null,all),hi=Math.max.apply(null,all);
+  var d0=Math.max(0,Math.floor((lo-3)/10)*10),d1=Math.min(100,Math.ceil((hi+3)/10)*10);
+  if(d1<=d0)d1=d0+10;
+  var W=360,H=250,ml=40,mr=14,mt=12,mb=40;
+  function sx(v){return ml+(v-d0)/(d1-d0)*(W-ml-mr);}
+  function sy(v){return H-mb-(v-d0)/(d1-d0)*(H-mt-mb);}
+  var step=(d1-d0)>60?20:10,g='',t;
+  for(t=d0;t<=d1;t+=step){
+    g+='<line class="cg" x1="'+ml+'" x2="'+(W-mr)+'" y1="'+sy(t)+'" y2="'+sy(t)+'"/><line class="cg" y1="'+mt+'" y2="'+(H-mb)+'" x1="'+sx(t)+'" x2="'+sx(t)+'"/>'+
+       '<text class="ct" x="'+(ml-6)+'" y="'+(sy(t)+4)+'" text-anchor="end">'+t+'</text><text class="ct" x="'+sx(t)+'" y="'+(H-mb+15)+'" text-anchor="middle">'+t+'</text>';}
+  var sorted=pts.slice().sort(function(a,b){return a[0]-b[0]||a[1]-b[1];});
+  var line=sorted.map(function(p){return sx(p[0]).toFixed(1)+','+sy(p[1]).toFixed(1);}).join(' ');
+  var dots=sorted.map(function(p){return '<circle class="cp" r="3.6" cx="'+sx(p[0]).toFixed(1)+'" cy="'+sy(p[1]).toFixed(1)+'"/>';}).join('');
+  el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Grafik nilai asli terhadap hasil konversi">'+g+
+    '<line class="cd" x1="'+sx(d0)+'" y1="'+sy(d0)+'" x2="'+sx(d1)+'" y2="'+sy(d1)+'"/>'+
+    '<polyline class="cl" points="'+line+'"/>'+dots+
+    '<text class="cx" x="'+((ml+W-mr)/2)+'" y="'+(H-6)+'" text-anchor="middle">Nilai rapor asli</text>'+
+    '<text class="cx" transform="translate(11 '+((mt+H-mb)/2)+') rotate(-90)" text-anchor="middle">Hasil konversi</text></svg>';
+}
+function fillMeta(){
+  var m=S.meta;['mapel','guru','nipGuru','sekolah','kepsek','nipKepsek','tempat','tanggal'].forEach(function(k){$(k).value=m[k];});
+  $('smt').value=m.semester;$('ta').value=m.ta;
+  $('oNS').checked=S.opts.skipNS;$('oUnf').checked=S.opts.skipUnfilled;
+  $('hi').value=numStr(cls().hi);$('lo').value=numStr(cls().lo);
+  $('eq').value=S.opts.eq;$('eqv').textContent=S.opts.eq+'%';$('oLow').checked=S.opts.noLower;
+  $('subline').textContent=m.sekolah+' · Semester '+m.semester+' · Tahun ajaran '+m.ta;
+}
+
+/* ---------- rapor view ---------- */
+function tgl(){var m=S.meta;return m.tempat+', '+(m.tanggal||'.....................')+(m.tanggal&&/\d{4}/.test(m.tanggal)?'':' 2026');}
+function renderRapor(){
+  var c=cls(),k=classCalc(c,S.opts),m=S.meta;
+  var h='<div class="tools" style="margin-bottom:12px"><button class="primary" data-x="print">Unduh daftar nilai kelas '+S.cur+' (Excel)</button><button data-x="all">Unduh semua kelas</button></div><div class="paper"><h2>DAFTAR NILAI</h2><div class="pmeta">'+
+   '<div><span>Mata pelajaran</span> : '+esc(m.mapel||'—')+'</div><div><span>Kelas</span> : '+S.cur.replace('-','')+'</div>'+
+   '<div><span>Tahun ajaran</span> : '+esc(m.ta)+'</div><div><span>Semester</span> : '+esc(m.semester)+'</div></div>'+
+   '<div class="scroll" style="max-height:none"><table class="rap"><thead><tr><th>No</th><th style="text-align:left">Nama siswa</th><th>Rata-rata lingkup materi</th><th>ASTS</th><th>ASAS</th><th>Nilai rapor</th><th>Nilai rapor konversi</th><th>Bulat</th></tr></thead><tbody>';
+  c.rows.forEach(function(r,i){var x=k.rows[i];
+    h+='<tr><td class="n">'+(i+1)+'</td><td>'+esc(r.n)+'</td><td class="n">'+f2(x.base)+'</td><td class="n">'+f2(r.v[16])+'</td><td class="n">'+f2(r.v[17])+'</td><td class="n">'+f2(x.z)+'</td><td class="n f">'+f2(x.k)+'</td><td class="n b">'+f0(x.k)+'</td></tr>';});
+  h+='</tbody></table></div><div class="sign"><div>Mengetahui :<br>Kepala '+esc(m.sekolah)+'<div class="who">'+esc(m.kepsek)+'</div>NIP '+esc(m.nipKepsek)+'</div>'+
+   '<div>'+esc(tgl())+'<br>Guru Mata Pelajaran,<div class="who">'+esc(m.guru||'__________________________')+'</div>NIP '+esc(m.nipGuru)+'</div></div></div>'+
+   '<p class="note">Halaman ini mengikuti isian di tab Input nilai. Untuk mencetak atau mengirim, unduh Excel lewat tombol di atas lalu buka di Excel.</p>';
+  $('v-rapor').innerHTML=h;noteDl();
+}
+function renderRekap(){
+  var h='<div class="scroll"><table class="rek"><thead><tr><th>Kelas</th><th>Siswa</th><th>Terisi</th><th>Rata-rata rapor</th><th>Rata-rata konversi</th><th>Asli tertinggi</th><th>Asli terendah</th></tr></thead><tbody>';
+  KEYS.forEach(function(key){
+    var c=S.classes[key],k=classCalc(c,S.opts),n=c.rows.length;
+    var ks=k.rows.filter(function(r){return r.k!=null&&r.filled;});
+    var mk=ks.length?ks.reduce(function(s,r){return s+r.k;},0)/ks.length:null;
+    var p=n?Math.round(100*k.nFilled/n):0;
+    h+='<tr data-g="'+key[0]+'" data-k="'+key+'"><td>'+key+'</td><td>'+n+'</td><td>'+k.nFilled+'<span class="bar"><i style="width:'+p+'%"></i></span></td><td>'+f2(k.mean)+'</td><td>'+f2(mk)+'</td><td>'+(k.nFilled?f2(k.max):'–')+'</td><td>'+(k.nFilled?f2(k.min):'–')+'</td></tr>';});
+  h+='</tbody></table></div><p class="note">Klik sebuah kelas untuk membukanya. Rata-rata hanya menghitung siswa yang sudah ada nilainya.</p>';
+  $('v-rekap').innerHTML=h;
+}
+
+function showTab(t){
+  tab=t;
+  ['input','rapor','rekap'].forEach(function(x){
+    $('v-'+x).hidden=(x!==t);$('tab-'+x).setAttribute('aria-selected',x===t);});
+  if(t==='rapor')renderRapor();
+  if(t==='rekap')renderRekap();
+  $('picker').style.display=(t==='rekap')?'none':'';
+  if(location.hash!=='#'+t)history.replaceState(null,'','#'+t);
+}
+function selectClass(k){S.cur=k;save();renderPicker();fillMeta();buildGrid();updateComputed();if(tab==='rapor')renderRapor();noteDl();}
+function renderAll(){renderPicker();fillMeta();buildGrid();updateComputed();$('demoBanner').hidden=!S.demo;showTab(tab);}
+
+/* ---------- toast ---------- */
+var tt=null;function toast(m){var t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(function(){t.hidden=true;},4200);}
+function arm(btn,label,fn){
+  if(btn.classList.contains('arm')){clearTimeout(btn._t);btn.classList.remove('arm');btn.textContent=btn._o;fn();return;}
+  btn._o=btn.textContent;btn.classList.add('arm');btn.textContent=label;
+  btn._t=setTimeout(function(){btn.classList.remove('arm');btn.textContent=btn._o;},3500);
+}
+
+/* ---------- events ---------- */
+$('picker').addEventListener('click',function(e){var b=e.target.closest('.chip');if(b)selectClass(b.dataset.k);});
+document.querySelector('.tabs').addEventListener('click',function(e){var b=e.target.closest('.tab');if(b)showTab(b.dataset.tab);});
+window.addEventListener('hashchange',function(){var t=location.hash.replace('#','');if(['input','rapor','rekap'].indexOf(t)>=0&&t!==tab)showTab(t);});
+$('v-rekap').addEventListener('click',function(e){var tr=e.target.closest('tr[data-k]');if(tr){S.cur=tr.dataset.k;save();renderPicker();fillMeta();buildGrid();updateComputed();showTab('input');noteDl();}});
+
+['mapel','guru','nipGuru','sekolah','kepsek','nipKepsek','tempat','tanggal'].forEach(function(k){
+  $(k).addEventListener('input',function(){S.meta[k]=$(k).value;save();if(k==='sekolah')fillSub();});});
+function fillSub(){$('subline').textContent=S.meta.sekolah+' · Semester '+S.meta.semester+' · Tahun ajaran '+S.meta.ta;}
+$('smt').addEventListener('input',function(){S.meta.semester=$('smt').value;fillSub();save();});
+$('ta').addEventListener('input',function(){S.meta.ta=$('ta').value;fillSub();save();});
+$('oNS').addEventListener('change',function(){S.opts.skipNS=$('oNS').checked;save();updateComputed();});
+$('oUnf').addEventListener('change',function(){S.opts.skipUnfilled=$('oUnf').checked;save();updateComputed();});
+['hi','lo'].forEach(function(id){$(id).addEventListener('input',function(){
+  var r=parseNum($(id).value);var el=$(id);
+  if(r.bad||r.v==null){el.style.outline='2px solid var(--warn)';return;}
+  el.style.outline='';cls()[id]=r.v;save();updateComputed();});});
+$('eq').addEventListener('input',function(){S.opts.eq=+$('eq').value;$('eqv').textContent=S.opts.eq+'%';save();updateComputed();});
+$('oLow').addEventListener('change',function(){S.opts.noLower=$('oLow').checked;save();updateComputed();});
+$('legacy').addEventListener('click',function(){S.opts.skipNS=false;S.opts.skipUnfilled=false;S.opts.eq=0;S.opts.noLower=false;save();fillMeta();updateComputed();toast('Memakai rumus lama Excel: kolom kosong dihitung 0, konversi linear murni.');});
+$('hiAll').addEventListener('click',function(){var c=cls();KEYS.forEach(function(k){S.classes[k].hi=c.hi;S.classes[k].lo=c.lo;});save();toast('Target konversi '+c.hi+' / '+c.lo+' dipakai untuk semua kelas.');});
+$('clearCls').addEventListener('click',function(e){arm(e.currentTarget,'Yakin kosongkan?',function(){
+  cls().rows.forEach(function(r){r.v=Array(NIN).fill(null);});save();buildGrid();updateComputed();refreshChips();toast('Nilai kelas '+S.cur+' dikosongkan.');});});
+$('demoClear').addEventListener('click',function(){S.classes['7-A'].rows.forEach(function(r){r.v=Array(NIN).fill(null);});S.demo=false;save();renderAll();});
+$('demoKeep').addEventListener('click',function(){S.demo=false;$('demoBanner').hidden=true;save();});
+
+var grid=$('grid');
+grid.addEventListener('input',function(e){
+  var el=e.target;
+  if(el.classList.contains('g')){
+    var r=+el.dataset.r,ci=+el.dataset.c,p=parseNum(el.value);
+    cls().rows[r].v[ci]=p.v;el.classList.toggle('bad',!!p.bad);el.title=p.bad?'Isi angka 0 sampai 100':'';
+    save();updateComputed();refreshChips();
+  }else if(el.classList.contains('nmi')){cls().rows[+el.dataset.r].n=el.value;save();}
+});
+grid.addEventListener('focusout',function(e){
+  var el=e.target;if(el.classList.contains('g')&&!el.classList.contains('bad')){var v=cls().rows[+el.dataset.r].v[+el.dataset.c];el.value=numStr(v);}});
+grid.addEventListener('focusin',function(e){if(e.target.classList.contains('g'))e.target.select();});
+grid.addEventListener('keydown',function(e){
+  var el=e.target;if(!el.classList.contains('g'))return;
+  var d=0;if(e.key==='Enter'||e.key==='ArrowDown')d=1;else if(e.key==='ArrowUp')d=-1;else return;
+  e.preventDefault();
+  var n=grid.querySelector('input.g[data-r="'+(+el.dataset.r+d)+'"][data-c="'+el.dataset.c+'"]');if(n)n.focus();
+});
+grid.addEventListener('paste',function(e){
+  var el=e.target;if(!el.classList.contains('g'))return;
+  var txt=(e.clipboardData||window.clipboardData).getData('text');
+  if(!/[\t\n]/.test(txt.replace(/\n$/,'')))return;
+  e.preventDefault();
+  var lines=txt.replace(/\r/g,'').replace(/\n$/,'').split('\n'),r0=+el.dataset.r,c0=+el.dataset.c,rows=cls().rows,cnt=0,badN=0;
+  lines.forEach(function(ln,i){
+    var row=rows[r0+i];if(!row)return;
+    ln.split('\t').forEach(function(t,j){
+      var ci=c0+j;if(ci>=NIN)return;
+      var p=parseNum(t);if(p.bad){badN++;return;}
+      if(t.trim()===''&&row.v[ci]!=null)return;
+      row.v[ci]=p.v;cnt++;});});
+  save();buildGrid();updateComputed();refreshChips();
+  toast(cnt+' sel ditempel'+(badN?', '+badN+' dilewati karena bukan angka 0–100':'')+'.');
+});
+grid.addEventListener('click',function(e){
+  var b=e.target.closest('.x');if(!b)return;
+  var i=+b.dataset.del,name=cls().rows[i].n;
+  if(b.classList.contains('arm')){cls().rows.splice(i,1);save();buildGrid();updateComputed();refreshChips();toast(name+' dihapus dari '+S.cur+'.');return;}
+  b.classList.add('arm');b.textContent='Hapus?';setTimeout(function(){if(b.isConnected){b.classList.remove('arm');b.textContent='✕';}},3000);
+});
+function addStudent(){var n=$('newName').value.trim().toUpperCase();if(!n)return;cls().rows.push({n:n,v:Array(NIN).fill(null)});$('newName').value='';save();buildGrid();updateComputed();refreshChips();
+  var w=$('gridWrap');w.scrollTop=w.scrollHeight;}
+$('addStu').addEventListener('click',addStudent);
+$('newName').addEventListener('keydown',function(e){if(e.key==='Enter')addStudent();});
+
+
+var cardsEl=$('cards');
+cardsEl.addEventListener('input',function(e){
+  var el=e.target;
+  if(el.classList.contains('g2')){
+    var r=+el.dataset.r,ci=+el.dataset.c,p=parseNum(el.value);
+    cls().rows[r].v[ci]=p.v;el.classList.toggle('bad',!!p.bad);
+    save();updateComputed();refreshChips();
+  }else if(el.classList.contains('nmi2')){
+    var i=+el.dataset.r;cls().rows[i].n=el.value;cardEls[i].nm.textContent=el.value;save();
+  }
+});
+cardsEl.addEventListener('focusin',function(e){if(e.target.classList.contains('g2'))e.target.select();});
+cardsEl.addEventListener('focusout',function(e){
+  var el=e.target;if(el.classList.contains('g2')&&!el.classList.contains('bad'))el.value=numStr(cls().rows[+el.dataset.r].v[+el.dataset.c]);});
+cardsEl.addEventListener('click',function(e){
+  var b=e.target.closest('.cdel');if(!b)return;
+  var i=+b.dataset.del2,name=cls().rows[i].n;
+  arm(b,'Yakin hapus?',function(){cls().rows.splice(i,1);save();buildGrid();updateComputed();refreshChips();toast(name+' dihapus dari '+S.cur+'.');});
+});
+
+/* ---------- downloads ---------- */
+var dl=null,standalone=!(window.claude&&window.claude.use);
+function noteDl(){var off=!dl&&!standalone,noX=(typeof XLSX==='undefined');
+  document.querySelectorAll('[data-x]').forEach(function(bt){
+    var x=bt.dataset.x;bt.disabled=(x==='json')?off:(off||noX);});
+  $('impBtn').style.opacity=noX?.5:1;
+  var n=$('dlNote');
+  if(off){n.hidden=false;n.textContent='Unduhan tidak tersedia di tampilan ini. Buka halaman ini langsung di claude.ai.';}
+  else if(noX){n.hidden=false;n.textContent='Pustaka Excel gagal dimuat. Muat ulang halaman, atau pakai Cadangan data.';}
+  else n.hidden=true;
+  $('dlPrintT').textContent='Daftar nilai siap cetak · '+S.cur;
+  $('dlOneT').textContent='Lembar lengkap dengan rumus · '+S.cur;}
+function saveFile(name,data){
+  if(!dl&&standalone){
+    try{var u=URL.createObjectURL(data instanceof Blob?data:new Blob([data])),a=document.createElement('a');
+      a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},4000);
+      toast('File diunduh: '+name);}catch(e){toast('Gagal mengunduh file.');}
+    return;}
+  if(!dl){toast('Unduhan tidak tersedia di tampilan ini.');return;}
+  dl.save({filename:name,data:data}).then(function(){toast('File disimpan: '+name);}).catch(function(err){
+    if(err&&err.code==='declined')return;
+    toast('Gagal menyimpan file'+(err&&err.code?' ('+err.code+')':'')+'.');});
+}
+function colL(n){return XLSX.utils.encode_col(n-1);}
+function buildSheet(key){
+  var c=S.classes[key],k=classCalc(c,S.opts),n=c.rows.length,r0=10,rN=r0+n-1,m=S.meta,ws={},mg=[];
+  var rng='$Z$'+r0+':$Z$'+rN;
+  function put(r,col,v,f){var a=colL(col)+r,cell;
+    if(v==null&&!f)return;
+    cell=(typeof v==='number')?{t:'n',v:v}:{t:'s',v:String(v==null?'':v)};
+    if(f){cell.f=f;if(typeof v!=='number'&&v!=null)cell.t='s';}
+    ws[a]=cell;}
+  function merge(r1,c1,r2,c2){mg.push({s:{r:r1-1,c:c1-1},e:{r:r2-1,c:c2-1}});}
+  put(1,1,'DAFTAR NILAI');merge(1,1,1,26);
+  put(3,2,'MATA PELAJARAN');put(3,3,':');put(3,4,m.mapel);put(3,19,'Kelas');put(3,22,':');put(3,23,key.replace('-',''));
+  put(4,2,'TAHUN AJARAN');put(4,3,': '+m.ta);put(4,19,'Semester');put(4,22,':');put(4,23,Number(m.semester)||m.semester);
+  put(6,1,'NO.');put(6,2,'NAMA SISWA');put(6,3,'ASESMEN FORMATIF');merge(6,3,6,8);put(6,9,'ASESMEN SUMATIF AKHIR LINGKUP MATERI');merge(6,9,6,23);
+  put(6,24,'Nilai ASTS-1');put(6,25,'Nilai ASAS 1');put(6,26,'NILAI RAPOR');put(6,27,'NILAI RAPOR KONVERSI');put(6,28,'DIBULATKAN');
+  for(var i=0;i<6;i++){put(8,3+i,'TP-'+(i+1));put(9,3+i,'FORMATIF '+(i+1));}
+  for(i=0;i<5;i++){put(8,9+3*i,'SUMATIF '+(i+1));merge(8,9+3*i,8,11+3*i);put(9,9+3*i,'TES');put(9,10+3*i,'NON TES');put(9,11+3*i,'NS-'+(i+1));}
+  c.rows.forEach(function(r,ri){
+    var R=r0+ri,x=k.rows[ri];
+    put(R,1,ri+1);put(R,2,r.n);
+    r.v.forEach(function(v,ci){
+      var col=ci<6?3+ci:(ci<16?9+3*Math.floor((ci-6)/2)+((ci-6)%2):ci===16?24:25);
+      if(v!=null)put(R,col,v);});
+    for(var q=0;q<5;q++){
+      var a=colL(9+3*q)+R,b=colL(10+3*q)+R;
+      put(R,11+3*q,x.ns[q]==null?'':x.ns[q],S.opts.skipNS?'IF(COUNT('+a+':'+b+')=0,"",AVERAGE('+a+':'+b+'))':'IFERROR(AVERAGE('+a+':'+b+'),0)');
+      if(x.ns[q]==null)ws[colL(11+3*q)+R]={t:'s',v:'',f:'IF(COUNT('+a+':'+b+')=0,"",AVERAGE('+a+':'+b+'))'};
+    }
+    var zf='IFERROR(AVERAGE(AVERAGE(K'+R+',N'+R+',Q'+R+',T'+R+',W'+R+'),X'+R+',Y'+R+'),0)';
+    var rng='$Z$'+r0+':$Z$'+rN,Kc='K'+R+',N'+R+',Q'+R+',T'+R+',W'+R;
+    var zform=S.opts.skipNS?'IFERROR((IF(COUNT('+Kc+')>0,AVERAGE('+Kc+'),0)+SUM(X'+R+',Y'+R+'))/((COUNT('+Kc+')>0)+COUNT(X'+R+',Y'+R+')),0)':zf;
+    if(S.opts.skipUnfilled)zform='IF(COUNT(I'+R+':J'+R+',L'+R+':M'+R+',O'+R+':P'+R+',R'+R+':S'+R+',U'+R+':V'+R+',X'+R+':Y'+R+')=0,"",'+zform+')';
+    if(S.opts.skipUnfilled&&!x.filled)ws[colL(26)+R]={t:'s',v:'',f:zform};else put(R,26,x.z,zform);
+    if(x.k!=null&&(!S.opts.skipUnfilled||x.filled)){
+      var w=(S.opts.eq||0)/100,lin='(Z'+R+'-$AD$13)/($AC$13-$AD$13)';
+      var body=w>0?'((1-$AG$13)*'+lin+'+$AG$13*SUMPRODUCT(--('+rng+'<Z'+R+'))/($AH$13-1))':lin;
+      var hf='$AF$13+'+body+'*($AE$13-$AF$13)';
+      put(R,27,x.k,S.opts.noLower?'MIN(100,MAX(Z'+R+','+hf+'))':hf);put(R,28,Math.round(x.k),'ROUND(AA'+R+',0)');}
+  });
+  put(11,29,'NILAI ASLI');put(11,31,'HASIL KONVERSI YANG DIINGINKAN');
+  put(12,29,'TERTINGGI');put(12,30,'TERENDAH');put(12,31,'TERTINGGI');put(12,32,'TERENDAH');
+  put(13,29,k.max==null?0:k.max,'MAX(Z'+r0+':Z'+rN+')');put(13,30,k.min==null?0:k.min,'MIN(Z'+r0+':Z'+rN+')');put(12,33,'PEMERATAAN');put(13,33,(S.opts.eq||0)/100);put(12,34,'JUMLAH');put(13,34,k.rows.filter(function(r){return !S.opts.skipUnfilled||r.filled;}).length,'COUNT('+rng+')');put(13,31,c.hi);put(13,32,c.lo);
+  put(15,29,'HASIL = TERENDAH + (campuran jarak nilai dan peringkat) x (TERTINGGI - TERENDAH)');
+  var s=rN+2;
+  put(s,2,'Mengetahui :');put(s,18,tgl());
+  put(s+1,2,'Kepala '+m.sekolah);put(s+1,18,'Guru Mata Pelajaran,');
+  put(s+5,2,m.kepsek);put(s+5,18,m.guru||'__________________________');
+  put(s+6,2,'NIP '+m.nipKepsek);put(s+6,18,'NIP '+m.nipGuru);
+  ws['!ref']='A1:'+colL(34)+(s+6);ws['!merges']=mg;
+  var cols=[{wch:5},{wch:36}];for(i=3;i<=28;i++)cols.push({wch:9});cols[25]={wch:11};cols[26]={wch:13};cols[27]={wch:11};
+  cols.push({wch:3},{wch:12},{wch:12},{wch:12},{wch:12},{wch:13},{wch:10});ws['!cols']=cols;
+  return ws;
+}
+function rekapSheet(){
+  var aoa=[['Kelas','Jumlah siswa','Sudah ada nilai','Rata-rata nilai rapor','Rata-rata konversi','Nilai asli tertinggi','Nilai asli terendah']];
+  KEYS.forEach(function(key){var c=S.classes[key],k=classCalc(c,S.opts);
+    var ks=k.rows.filter(function(r){return r.k!=null&&r.filled;});
+    aoa.push([key,c.rows.length,k.nFilled,k.mean==null?'':+k.mean.toFixed(2),ks.length?+(ks.reduce(function(s,r){return s+r.k;},0)/ks.length).toFixed(2):'',k.nFilled?+k.max.toFixed(2):'',k.nFilled?+k.min.toFixed(2):'']);});
+  var ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:8},{wch:14},{wch:16},{wch:20},{wch:20},{wch:20},{wch:20}];return ws;
+}
+function printSheet(key){
+  var c=S.classes[key],k=classCalc(c,S.opts),m=S.meta,aoa=[];
+  aoa.push(['DAFTAR NILAI']);aoa.push([]);
+  aoa.push(['','Mata pelajaran',': '+m.mapel,'','','Kelas',': '+key.replace('-','')]);
+  aoa.push(['','Tahun ajaran',': '+m.ta,'','','Semester',': '+m.semester]);
+  aoa.push([]);
+  aoa.push(['No','Nama siswa','Rata-rata lingkup materi','ASTS','ASAS','Nilai rapor','Nilai rapor konversi','Dibulatkan']);
+  var h0=aoa.length;
+  c.rows.forEach(function(r,i){var x=k.rows[i];
+    aoa.push([i+1,r.n,x.base==null?'':x.base,r.v[16]==null?'':r.v[16],r.v[17]==null?'':r.v[17],x.z,x.k==null?'':x.k,x.k==null?'':Math.round(x.k)]);});
+  var s0=aoa.length+1;
+  aoa.push([]);
+  aoa.push(['','Mengetahui :','','','',tgl()]);
+  aoa.push(['','Kepala '+m.sekolah,'','','','Guru Mata Pelajaran,']);
+  aoa.push([]);aoa.push([]);aoa.push([]);
+  aoa.push(['',m.kepsek,'','','',m.guru||'__________________________']);
+  aoa.push(['','NIP '+m.nipKepsek,'','','','NIP '+m.nipGuru]);
+  var ws=XLSX.utils.aoa_to_sheet(aoa);
+  ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:7}}];
+  ws['!cols']=[{wch:5},{wch:38},{wch:14},{wch:9},{wch:9},{wch:12},{wch:14},{wch:12}];
+  c.rows.forEach(function(r,i){var R=h0+i;
+    [2,3,4,5,6].forEach(function(col){var cell=ws[XLSX.utils.encode_cell({r:R,c:col})];if(cell&&cell.t==='n')cell.z='0.00';});
+    var b=ws[XLSX.utils.encode_cell({r:R,c:7})];if(b&&b.t==='n')b.z='0';});
+  return ws;
+}
+function workbook(kind,keys){
+  var wb=XLSX.utils.book_new();
+  if(kind==='rekap'){XLSX.utils.book_append_sheet(wb,rekapSheet(),'Rekap');}
+  else if(kind==='print'){keys.forEach(function(k){XLSX.utils.book_append_sheet(wb,printSheet(k),k);});}
+  else{
+    if(keys.length>1)XLSX.utils.book_append_sheet(wb,rekapSheet(),'Rekap');
+    keys.forEach(function(k){XLSX.utils.book_append_sheet(wb,buildSheet(k),k);});
+  }
+  var out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  return new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function doDownload(x){
+  var ta=S.meta.ta.replace(/\s*\/\s*/g,'-'),sm='SMT-'+S.meta.semester;
+  function grade(g){return KEYS.filter(function(k){return k[0]===g;});}
+  try{
+    if(x==='json')return saveFile('Cadangan nilai rapor.json',new Blob([JSON.stringify(S)],{type:'application/json'}));
+    if(typeof XLSX==='undefined'){toast('Pustaka Excel gagal dimuat. Muat ulang halaman.');return;}
+    if(x==='print')return saveFile('DAFTAR NILAI '+S.cur+' '+sm+' '+ta+'.xlsx',workbook('print',[S.cur]));
+    if(x==='one')return saveFile('NILAI LENGKAP '+S.cur+' '+sm+'.xlsx',workbook('full',[S.cur]));
+    if(x==='all')return saveFile('DAFTAR NILAI SEMUA KELAS '+sm+' '+ta+'.xlsx',workbook('full',KEYS));
+    if(x==='rekap')return saveFile('REKAP NILAI '+sm+' '+ta+'.xlsx',workbook('rekap',[]));
+    if(/^g[789]$/.test(x))return saveFile('DAFTAR NILAI KELAS '+x[1]+' '+sm+' '+ta+'.xlsx',workbook('full',grade(x[1])));
+  }catch(e){toast('Gagal membuat file Excel.');}
+}
+document.addEventListener('click',function(e){
+  var bt=e.target.closest('[data-x]');
+  if(bt&&!bt.disabled){$('dlMenu').open=false;doDownload(bt.dataset.x);return;}
+  if(!e.target.closest('#dlMenu'))$('dlMenu').open=false;
+});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')$('dlMenu').open=false;});
+
+/* ---------- import ---------- */
+function importWorkbook(wb){
+  var sheets=0,cells=0,added=0;
+  KEYS.forEach(function(k){
+    var ws=wb.Sheets[k];if(!ws)return;sheets++;
+    var rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null,range:0});
+    var data=[];for(var i=9;i<rows.length;i++){var r=rows[i];if(r&&typeof r[0]==='number'&&typeof r[1]==='string'&&r[1].trim())data.push(r);}
+    var c=S.classes[k],byName={};
+    c.rows.forEach(function(r,idx){byName[r.n.trim().toUpperCase()]=idx;});
+    data.forEach(function(r,di){
+      var nm=r[1].trim().toUpperCase(),idx=byName[nm];
+      if(idx==null){c.rows.push({n:r[1].trim(),v:Array(NIN).fill(null)});idx=c.rows.length-1;byName[nm]=idx;added++;}
+      IMAP.forEach(function(col,ci){var x=r[col];if(typeof x==='number'&&x>=0&&x<=100){c.rows[idx].v[ci]=x;cells++;}});
+    });
+    var hi=ws.AE13&&ws.AE13.v,lo=ws.AF13&&ws.AF13.v;
+    if(typeof hi==='number'&&typeof lo==='number'&&hi>lo){c.hi=hi;c.lo=lo;}
+  });
+  return {sheets:sheets,cells:cells,added:added};
+}
+$('impFile').addEventListener('change',function(e){
+  var f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  var rd=new FileReader();
+  if(/\.json$/i.test(f.name)){
+    rd.onload=function(){try{S=normalize(JSON.parse(rd.result));S.demo=false;save();renderAll();toast('Cadangan dimuat.');}catch(x){toast('File cadangan tidak bisa dibaca.');}};
+    rd.readAsText(f);return;}
+  if(typeof XLSX==='undefined'){toast('Pustaka Excel gagal dimuat. Muat ulang halaman.');return;}
+  rd.onload=function(){
+    try{var wb=XLSX.read(rd.result,{type:'array'});var res=importWorkbook(wb);
+      if(!res.sheets){toast('Tidak ada lembar kelas (mis. 7-A) di file ini.');return;}
+      S.demo=false;save();renderAll();
+      toast(res.sheets+' kelas dibaca, '+res.cells+' nilai dimuat'+(res.added?', '+res.added+' siswa baru':'')+'.');
+    }catch(x){toast('File Excel tidak bisa dibaca.');}};
+  rd.readAsArrayBuffer(f);
+});
+
+/* ---------- boot ---------- */
+renderAll();
+if(!storageOK)$('saveState').textContent='Penyimpanan peramban tidak tersedia. Unduh cadangan secara berkala.';
+else $('saveState').textContent='Tersimpan otomatis di peramban ini';
+noteDl();
+if(window.claude&&window.claude.use){
+  window.claude.use('downloads').then(function(d){dl=d||null;noteDl();}).catch(function(){dl=null;noteDl();});
+}
+window.__app={S:function(){return S;},classCalc:classCalc,buildSheet:function(k){return buildSheet(k);},printSheet:function(k){return printSheet(k);}};
+})();
+</script>
+
+</body></html>
