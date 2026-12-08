@@ -66,7 +66,7 @@ button.arm{background:var(--warn-soft);border-color:var(--warn);color:var(--warn
 .hero .dl summary.btn{background:#fff;color:#1c35a8;border-color:#fff}
 .hero .dl summary.btn:hover{background:#eef2ff}
 .dl summary::-webkit-details-marker{display:none}
-.dlp{position:absolute;right:0;top:calc(100% + 8px);width:min(340px,86vw);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px -12px rgba(10,20,60,.55);padding:6px;z-index:30;text-align:left}
+.dlp{max-height:min(80vh,640px);overflow:auto;position:absolute;right:0;top:calc(100% + 8px);width:min(340px,86vw);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px -12px rgba(10,20,60,.55);padding:6px;z-index:30;text-align:left}
 .dlh{font:600 11px var(--font-head);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:8px 10px 4px}
 .hero .dlp button{display:flex;flex-direction:column;align-items:flex-start;gap:0;width:100%;background:none;color:var(--ink);border:0;border-radius:8px;padding:8px 10px;min-height:0;text-align:left}
 .hero .dlp button:hover:not(:disabled){background:var(--brand-soft)}
@@ -267,6 +267,12 @@ table.rek{border-collapse:collapse;width:100%;font-size:14px;background:var(--su
           <button role="menuitem" data-x="g9"><b>Semua kelas 9</b><small>8 lembar + rekap</small></button>
           <button role="menuitem" data-x="all"><b>Semua kelas (7, 8, 9)</b><small>24 lembar + rekap, satu file</small></button>
           <button role="menuitem" data-x="rekap"><b>Rekap saja</b><small>Ringkasan nilai tiap kelas</small></button>
+          <div class="dlh">Template impor nilai (kosong, nama siswa terisi)</div>
+          <button role="menuitem" data-x="tpl"><b id="dlTplT">Template kelas ini</b><small>Satu lembar, isi nilai lalu impor kembali</small></button>
+          <button role="menuitem" data-x="tplg7"><b>Template semua kelas 7</b><small>8 lembar + petunjuk</small></button>
+          <button role="menuitem" data-x="tplg8"><b>Template semua kelas 8</b><small>8 lembar + petunjuk</small></button>
+          <button role="menuitem" data-x="tplg9"><b>Template semua kelas 9</b><small>8 lembar + petunjuk</small></button>
+          <button role="menuitem" data-x="tplall"><b>Template semua kelas (7, 8, 9)</b><small>24 lembar + petunjuk, satu file</small></button>
           <div class="dlh">Data</div>
           <button role="menuitem" data-x="json"><b>Cadangan data (.json)</b><small>Untuk dimuat kembali lewat Impor file</small></button>
           <div class="dlnote" id="dlNote" hidden></div>
@@ -347,7 +353,7 @@ table.rek{border-collapse:collapse;width:100%;font-size:14px;background:var(--su
 </div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js" onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';document.head.appendChild(s)"></script>
 <script>
 (function(){
 'use strict';
@@ -638,7 +644,7 @@ function showTab(t){
   if(t==='rapor')renderRapor();
   if(t==='rekap')renderRekap();
   $('picker').style.display=(t==='rekap')?'none':'';
-  if(location.hash!=='#'+t)history.replaceState(null,'','#'+t);
+  try{if(location.hash!=='#'+t)history.replaceState(null,'','#'+t);}catch(e){}
 }
 function selectClass(k){S.cur=k;save();renderPicker();fillMeta();buildGrid();updateComputed();if(tab==='rapor')renderRapor();noteDl();}
 function renderAll(){renderPicker();fillMeta();buildGrid();updateComputed();$('demoBanner').hidden=!S.demo;showTab(tab);}
@@ -754,7 +760,8 @@ function noteDl(){var off=!dl&&!standalone,noX=(typeof XLSX==='undefined');
   else if(noX){n.hidden=false;n.textContent='Pustaka Excel gagal dimuat. Muat ulang halaman, atau pakai Cadangan data.';}
   else n.hidden=true;
   $('dlPrintT').textContent='Daftar nilai siap cetak · '+S.cur;
-  $('dlOneT').textContent='Lembar lengkap dengan rumus · '+S.cur;}
+  $('dlOneT').textContent='Lembar lengkap dengan rumus · '+S.cur;
+  $('dlTplT').textContent='Template kelas ini · '+S.cur;}
 function saveFile(name,data){
   if(!dl&&standalone){
     try{var u=URL.createObjectURL(data instanceof Blob?data:new Blob([data])),a=document.createElement('a');
@@ -767,8 +774,80 @@ function saveFile(name,data){
     toast('Gagal menyimpan file'+(err&&err.code?' ('+err.code+')':'')+'.');});
 }
 function colL(n){return XLSX.utils.encode_col(n-1);}
-function buildSheet(key){
-  var c=S.classes[key],k=classCalc(c,S.opts),n=c.rows.length,r0=10,rN=r0+n-1,m=S.meta,ws={},mg=[];
+/* ---------- gaya sel Excel (border, warna) ---------- */
+var BR={top:{style:'thin',color:{rgb:'444444'}},bottom:{style:'thin',color:{rgb:'444444'}},left:{style:'thin',color:{rgb:'444444'}},right:{style:'thin',color:{rgb:'444444'}}};
+var SUMF=['CDDFFF','C3ECDB','FBE1AE','F8C9D9','DCCFFA'];
+function fl(rgb){return {patternType:'solid',fgColor:{rgb:rgb}};}
+function setS(ws,r,c,s,z){
+  var a=XLSX.utils.encode_cell({r:r-1,c:c-1}),x=ws[a];
+  if(!x){x={t:'s',v:''};ws[a]=x;}
+  x.s=Object.assign({border:BR},x.s||{},s);
+  if(z){x.z=z;x.s.numFmt=z;}
+}
+function ctr(o){return Object.assign({horizontal:'center',vertical:'center',wrapText:true},o||{});}
+function hdrS(rgb,white){return {font:{bold:true,sz:10,color:{rgb:white?'FFFFFF':'000000'}},fill:fl(rgb),alignment:ctr()};}
+function setRows(ws,n,hs){var rows=[];for(var i=0;i<n;i++)rows.push({hpt:hs[i]||18});ws['!rows']=rows;}
+function styleFull(ws,rN){
+  setS(ws,1,1,{font:{bold:true,sz:16},alignment:ctr(),border:{}});
+  var r,c;
+  for(c=1;c<=28;c++)for(r=6;r<=9;r++){
+    var rgb=c<=2?'DCE3F5':c<=8?'E4E8F1':c<=23?SUMF[Math.floor((c-9)/3)]:c<=25?'FFD9B0':c===26?'BDE8CF':'2748C9';
+    setS(ws,r,c,hdrS(rgb,c>=27));
+  }
+  for(r=10;r<=rN;r++)for(c=1;c<=28;c++){
+    var s={alignment:ctr({wrapText:false}),font:{sz:10}},z=null;
+    if(c===2)s.alignment={horizontal:'left',vertical:'center',indent:1};
+    if(c>=11&&c<=23&&(c-11)%3===0){s.fill=fl('EEF1F8');z='0.00';}
+    if(c===26){s.fill=fl('E2F6EA');s.font={sz:10,bold:true};z='0.00';}
+    if(c===27){s.fill=fl('D6E4FF');s.font={sz:10,bold:true};z='0.00';}
+    if(c===28){s.fill=fl('BFD0FF');s.font={sz:10,bold:true};z='0';}
+    setS(ws,r,c,s,z);
+  }
+  for(c=29;c<=34;c++)for(r=11;r<=13;r++){
+    if(r===11&&c>32)continue;
+    var h=(r<13),s2=h?hdrS('E4E8F1'):{alignment:ctr({wrapText:false}),font:{sz:10,bold:true}};
+    setS(ws,r,c,s2,r===13?(c===33?'0%':c===34?'0':'0.00'):null);
+  }
+  var hs={};hs[0]=28;for(r=5;r<=8;r++)hs[r]=24;
+  setRows(ws,rN+8,hs);
+}
+function stylePrint(ws,h0,n){
+  var r,c;
+  setS(ws,1,1,{font:{bold:true,sz:16},alignment:ctr(),border:{}});
+  for(c=1;c<=8;c++)setS(ws,h0,c,hdrS('2748C9',true));
+  for(r=h0+1;r<=h0+n;r++)for(c=1;c<=8;c++){
+    var s={alignment:ctr({wrapText:false}),font:{sz:11}},z=null;
+    if(c===2)s.alignment={horizontal:'left',vertical:'center',indent:1};
+    if(c>=3&&c<=6)z='0.00';
+    if(c===7){s.fill=fl('D6E4FF');s.font={sz:11,bold:true};z='0.00';}
+    if(c===8){s.fill=fl('BFD0FF');s.font={sz:11,bold:true};z='0';}
+    if(!(r%2)&&c<7&&c!==2)s.fill=fl('F4F6FB');
+    setS(ws,r,c,s,z);
+  }
+  var hs={};hs[0]=28;hs[h0-1]=34;setRows(ws,h0+n+9,hs);
+}
+function styleRekap(ws,n){
+  var r,c,G={'7':'D5F3EE','8':'FCE8CC','9':'E8DCFB'};
+  for(c=1;c<=7;c++)setS(ws,1,c,hdrS('2748C9',true));
+  for(r=2;r<=n+1;r++){
+    var key=ws[XLSX.utils.encode_cell({r:r-1,c:0})].v;
+    for(c=1;c<=7;c++){
+      var s={alignment:ctr({wrapText:false}),font:{sz:11}};
+      if(c===1){s.fill=fl(G[String(key)[0]]||'FFFFFF');s.font={sz:11,bold:true};}
+      setS(ws,r,c,s,c>=4?'0.00':null);
+    }
+  }
+  var hs={};hs[0]=34;setRows(ws,n+1,hs);
+}
+function stylePetunjuk(ws,n){
+  setS(ws,1,1,{font:{bold:true,sz:14},border:{}});
+  var r;for(r=3;r<=n;r++){if(r===3||r===11)continue;setS(ws,r,1,{alignment:{vertical:'center',wrapText:true},font:{sz:11}});}
+  setS(ws,3,1,{font:{bold:true},border:{}});
+}
+function buildSheet(key,blank){
+  var c=S.classes[key];
+  if(blank)c={hi:c.hi,lo:c.lo,rows:c.rows.map(function(r){return {n:r.n,v:Array(NIN).fill(null)};})};
+  var k=classCalc(c,S.opts),n=c.rows.length,r0=10,rN=r0+n-1,m=S.meta,ws={},mg=[];
   var rng='$Z$'+r0+':$Z$'+rN;
   function put(r,col,v,f){var a=colL(col)+r,cell;
     if(v==null&&!f)return;
@@ -779,8 +858,9 @@ function buildSheet(key){
   put(1,1,'DAFTAR NILAI');merge(1,1,1,26);
   put(3,2,'MATA PELAJARAN');put(3,3,':');put(3,4,m.mapel);put(3,19,'Kelas');put(3,22,':');put(3,23,key.replace('-',''));
   put(4,2,'TAHUN AJARAN');put(4,3,': '+m.ta);put(4,19,'Semester');put(4,22,':');put(4,23,Number(m.semester)||m.semester);
-  put(6,1,'NO.');put(6,2,'NAMA SISWA');put(6,3,'ASESMEN FORMATIF');merge(6,3,6,8);put(6,9,'ASESMEN SUMATIF AKHIR LINGKUP MATERI');merge(6,9,6,23);
+  put(6,1,'NO.');put(6,2,'NAMA SISWA');put(6,3,'ASESMEN FORMATIF');merge(6,3,7,8);put(6,9,'ASESMEN SUMATIF AKHIR LINGKUP MATERI');merge(6,9,7,23);
   put(6,24,'Nilai ASTS-1');put(6,25,'Nilai ASAS 1');put(6,26,'NILAI RAPOR');put(6,27,'NILAI RAPOR KONVERSI');put(6,28,'DIBULATKAN');
+  merge(6,1,9,1);merge(6,2,9,2);for(var mc=24;mc<=28;mc++)merge(6,mc,9,mc);merge(11,29,11,30);merge(11,31,11,32);
   for(var i=0;i<6;i++){put(8,3+i,'TP-'+(i+1));put(9,3+i,'FORMATIF '+(i+1));}
   for(i=0;i<5;i++){put(8,9+3*i,'SUMATIF '+(i+1));merge(8,9+3*i,8,11+3*i);put(9,9+3*i,'TES');put(9,10+3*i,'NON TES');put(9,11+3*i,'NS-'+(i+1));}
   c.rows.forEach(function(r,ri){
@@ -817,6 +897,7 @@ function buildSheet(key){
   ws['!ref']='A1:'+colL(34)+(s+6);ws['!merges']=mg;
   var cols=[{wch:5},{wch:36}];for(i=3;i<=28;i++)cols.push({wch:9});cols[25]={wch:11};cols[26]={wch:13};cols[27]={wch:11};
   cols.push({wch:3},{wch:12},{wch:12},{wch:12},{wch:12},{wch:13},{wch:10});ws['!cols']=cols;
+  styleFull(ws,rN);
   return ws;
 }
 function rekapSheet(){
@@ -824,7 +905,7 @@ function rekapSheet(){
   KEYS.forEach(function(key){var c=S.classes[key],k=classCalc(c,S.opts);
     var ks=k.rows.filter(function(r){return r.k!=null&&r.filled;});
     aoa.push([key,c.rows.length,k.nFilled,k.mean==null?'':+k.mean.toFixed(2),ks.length?+(ks.reduce(function(s,r){return s+r.k;},0)/ks.length).toFixed(2):'',k.nFilled?+k.max.toFixed(2):'',k.nFilled?+k.min.toFixed(2):'']);});
-  var ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:8},{wch:14},{wch:16},{wch:20},{wch:20},{wch:20},{wch:20}];return ws;
+  var ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:8},{wch:14},{wch:16},{wch:20},{wch:20},{wch:20},{wch:20}];styleRekap(ws,aoa.length-1);return ws;
 }
 function printSheet(key){
   var c=S.classes[key],k=classCalc(c,S.opts),m=S.meta,aoa=[];
@@ -849,10 +930,26 @@ function printSheet(key){
   c.rows.forEach(function(r,i){var R=h0+i;
     [2,3,4,5,6].forEach(function(col){var cell=ws[XLSX.utils.encode_cell({r:R,c:col})];if(cell&&cell.t==='n')cell.z='0.00';});
     var b=ws[XLSX.utils.encode_cell({r:R,c:7})];if(b&&b.t==='n')b.z='0';});
+  stylePrint(ws,h0,c.rows.length);
   return ws;
+}
+function petunjukSheet(){
+  var aoa=[['TEMPLATE IMPOR NILAI - OLAH NILAI RAPOR'],[''],['Cara pakai:'],
+  ['1. Isi nilai (angka 0-100) pada lembar kelas yang sesuai. Sel boleh dikosongkan bila belum ada nilai.'],
+  ['2. Jangan mengubah nama lembar (mis. 7-A), jangan menyisipkan baris atau kolom, dan jangan menggeser tabel.'],
+  ['3. Siswa dicocokkan lewat kolom NAMA SISWA. Nama yang diubah atau ditambah akan dianggap siswa baru.'],
+  ['4. Kolom NS-1 sampai NS-5 dan NILAI RAPOR terisi otomatis oleh rumus, tidak perlu diisi.'],
+  ['5. Target konversi (tertinggi / terendah) ada di sel AE13 dan AF13 tiap lembar, ikut dibaca saat impor.'],
+  ['6. Di aplikasi: tombol Impor file, lalu pilih file ini. Lembar PETUNJUK diabaikan.'],
+  ['7. Nilai pada sel yang terisi akan menimpa nilai lama di aplikasi. Sel kosong tidak menghapus nilai lama.'],
+  [''],['Kolom: TP-1..6 = formatif (opsional, tidak dihitung) | Sumatif 1-5 = Tes dan Non tes | ASTS | ASAS.']];
+  var ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:110}];stylePetunjuk(ws,aoa.length);return ws;
 }
 function workbook(kind,keys){
   var wb=XLSX.utils.book_new();
+  if(kind==='tpl'){XLSX.utils.book_append_sheet(wb,petunjukSheet(),'PETUNJUK');
+    keys.forEach(function(k){XLSX.utils.book_append_sheet(wb,buildSheet(k,true),k);});}
+  else
   if(kind==='rekap'){XLSX.utils.book_append_sheet(wb,rekapSheet(),'Rekap');}
   else if(kind==='print'){keys.forEach(function(k){XLSX.utils.book_append_sheet(wb,printSheet(k),k);});}
   else{
@@ -868,6 +965,9 @@ function doDownload(x){
   try{
     if(x==='json')return saveFile('Cadangan nilai rapor.json',new Blob([JSON.stringify(S)],{type:'application/json'}));
     if(typeof XLSX==='undefined'){toast('Pustaka Excel gagal dimuat. Muat ulang halaman.');return;}
+    if(x==='tpl')return saveFile('TEMPLATE IMPOR NILAI '+S.cur+'.xlsx',workbook('tpl',[S.cur]));
+    if(x==='tplall')return saveFile('TEMPLATE IMPOR NILAI SEMUA KELAS.xlsx',workbook('tpl',KEYS));
+    if(/^tplg[789]$/.test(x))return saveFile('TEMPLATE IMPOR NILAI KELAS '+x[4]+'.xlsx',workbook('tpl',grade(x[4])));
     if(x==='print')return saveFile('DAFTAR NILAI '+S.cur+' '+sm+' '+ta+'.xlsx',workbook('print',[S.cur]));
     if(x==='one')return saveFile('NILAI LENGKAP '+S.cur+' '+sm+'.xlsx',workbook('full',[S.cur]));
     if(x==='all')return saveFile('DAFTAR NILAI SEMUA KELAS '+sm+' '+ta+'.xlsx',workbook('full',KEYS));
@@ -917,6 +1017,7 @@ $('impFile').addEventListener('change',function(e){
   rd.readAsArrayBuffer(f);
 });
 
+window.addEventListener('load',function(){noteDl();});
 /* ---------- boot ---------- */
 renderAll();
 if(!storageOK)$('saveState').textContent='Penyimpanan peramban tidak tersedia. Unduh cadangan secara berkala.';
