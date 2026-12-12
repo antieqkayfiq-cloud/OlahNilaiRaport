@@ -190,6 +190,10 @@ table.rek{border-collapse:collapse;width:100%;font-size:14px;background:var(--su
 .bar{display:inline-block;width:80px;height:8px;border-radius:4px;background:var(--line);vertical-align:middle;margin-left:8px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--ok)}
 .note{color:var(--muted);font-size:13px;max-width:80ch;margin:0}
+#impReport{align-items:flex-start;max-height:50vh;overflow:auto}
+#impReport[hidden]{display:none}
+#impReport>div{flex:1;min-width:0}
+#impReport ul{margin:4px 0 8px;padding-left:20px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;max-width:90vw;z-index:20}
 
 /* Kolom formatif dipersempit */
@@ -261,11 +265,14 @@ table.rek{border-collapse:collapse;width:100%;font-size:14px;background:var(--su
           <div class="dlh">Kelas yang sedang dibuka</div>
           <button role="menuitem" data-x="print"><b id="dlPrintT">Daftar nilai siap cetak</b><small>Tabel ringkas dengan tanda tangan, satu lembar</small></button>
           <button role="menuitem" data-x="one"><b id="dlOneT">Lembar lengkap dengan rumus</b><small>Semua kolom nilai, rumus tetap hidup di Excel</small></button>
-          <div class="dlh">Banyak kelas</div>
-          <button role="menuitem" data-x="g7"><b>Semua kelas 7</b><small>8 lembar + rekap</small></button>
-          <button role="menuitem" data-x="g8"><b>Semua kelas 8</b><small>8 lembar + rekap</small></button>
-          <button role="menuitem" data-x="g9"><b>Semua kelas 9</b><small>8 lembar + rekap</small></button>
-          <button role="menuitem" data-x="all"><b>Semua kelas (7, 8, 9)</b><small>24 lembar + rekap, satu file</small></button>
+          <div class="dlh">Daftar nilai siap cetak per tingkat</div>
+          <button role="menuitem" data-x="p7"><b>Semua kelas 7</b><small>8 lembar, satu file</small></button>
+          <button role="menuitem" data-x="p8"><b>Semua kelas 8</b><small>8 lembar, satu file</small></button>
+          <button role="menuitem" data-x="p9"><b>Semua kelas 9</b><small>8 lembar, satu file</small></button>
+          <div class="dlh">Lembar lengkap dengan rumus per tingkat</div>
+          <button role="menuitem" data-x="g7"><b>Semua kelas 7</b><small>8 lembar + rekap tingkat ini</small></button>
+          <button role="menuitem" data-x="g8"><b>Semua kelas 8</b><small>8 lembar + rekap tingkat ini</small></button>
+          <button role="menuitem" data-x="g9"><b>Semua kelas 9</b><small>8 lembar + rekap tingkat ini</small></button>
           <button role="menuitem" data-x="rekap"><b>Rekap saja</b><small>Ringkasan nilai tiap kelas</small></button>
           <div class="dlh">Template impor nilai (kosong, nama siswa terisi)</div>
           <button role="menuitem" data-x="tpl"><b id="dlTplT">Template kelas ini</b><small>Satu lembar, isi nilai lalu impor kembali</small></button>
@@ -287,6 +294,8 @@ table.rek{border-collapse:collapse;width:100%;font-size:14px;background:var(--su
     <span><b>Nilai contoh.</b> Kelas 7-A berisi nilai rekaan agar Anda bisa mencoba perhitungannya.</span>
     <span class="tools"><button id="demoClear" class="primary">Hapus nilai contoh</button><button id="demoKeep">Simpan nilai ini</button></span>
   </div>
+
+  <div class="banner" id="impReport" role="status" hidden></div>
 
   <nav class="picker card" id="picker" aria-label="Pilih kelas"></nav>
 
@@ -614,7 +623,7 @@ function fillMeta(){
 function tgl(){var m=S.meta;return m.tempat+', '+(m.tanggal||'.....................')+(m.tanggal&&/\d{4}/.test(m.tanggal)?'':' 2026');}
 function renderRapor(){
   var c=cls(),k=classCalc(c,S.opts),m=S.meta;
-  var h='<div class="tools" style="margin-bottom:12px"><button class="primary" data-x="print">Unduh daftar nilai kelas '+S.cur+' (Excel)</button><button data-x="all">Unduh semua kelas</button></div><div class="paper"><h2>DAFTAR NILAI</h2><div class="pmeta">'+
+  var h='<div class="tools" style="margin-bottom:12px"><button class="primary" data-x="print">Unduh daftar nilai kelas '+S.cur+' (Excel)</button><button data-x="p7">Unduh semua kelas 7</button><button data-x="p8">Unduh semua kelas 8</button><button data-x="p9">Unduh semua kelas 9</button></div><div class="paper"><h2>DAFTAR NILAI</h2><div class="pmeta">'+
    '<div><span>Mata pelajaran</span> : '+esc(m.mapel||'—')+'</div><div><span>Kelas</span> : '+S.cur.replace('-','')+'</div>'+
    '<div><span>Tahun ajaran</span> : '+esc(m.ta)+'</div><div><span>Semester</span> : '+esc(m.semester)+'</div></div>'+
    '<div class="scroll" style="max-height:none"><table class="rap"><thead><tr><th>No</th><th style="text-align:left">Nama siswa</th><th>Rata-rata lingkup materi</th><th>ASTS</th><th>ASAS</th><th>Nilai rapor</th><th>Nilai rapor konversi</th><th>Bulat</th></tr></thead><tbody>';
@@ -841,7 +850,7 @@ function styleRekap(ws,n){
 }
 function stylePetunjuk(ws,n){
   setS(ws,1,1,{font:{bold:true,sz:14},border:{}});
-  var r;for(r=3;r<=n;r++){if(r===3||r===11)continue;setS(ws,r,1,{alignment:{vertical:'center',wrapText:true},font:{sz:11}});}
+  var r;for(r=3;r<=n;r++){if(r===3||r===12)continue;setS(ws,r,1,{alignment:{vertical:'center',wrapText:true},font:{sz:11}});}
   setS(ws,3,1,{font:{bold:true},border:{}});
 }
 function buildSheet(key,blank){
@@ -900,9 +909,9 @@ function buildSheet(key,blank){
   styleFull(ws,rN);
   return ws;
 }
-function rekapSheet(){
+function rekapSheet(keys){
   var aoa=[['Kelas','Jumlah siswa','Sudah ada nilai','Rata-rata nilai rapor','Rata-rata konversi','Nilai asli tertinggi','Nilai asli terendah']];
-  KEYS.forEach(function(key){var c=S.classes[key],k=classCalc(c,S.opts);
+  keys.forEach(function(key){var c=S.classes[key],k=classCalc(c,S.opts);
     var ks=k.rows.filter(function(r){return r.k!=null&&r.filled;});
     aoa.push([key,c.rows.length,k.nFilled,k.mean==null?'':+k.mean.toFixed(2),ks.length?+(ks.reduce(function(s,r){return s+r.k;},0)/ks.length).toFixed(2):'',k.nFilled?+k.max.toFixed(2):'',k.nFilled?+k.min.toFixed(2):'']);});
   var ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:8},{wch:14},{wch:16},{wch:20},{wch:20},{wch:20},{wch:20}];styleRekap(ws,aoa.length-1);return ws;
@@ -940,8 +949,9 @@ function petunjukSheet(){
   ['3. Siswa dicocokkan lewat kolom NAMA SISWA. Nama yang diubah atau ditambah akan dianggap siswa baru.'],
   ['4. Kolom NS-1 sampai NS-5 dan NILAI RAPOR terisi otomatis oleh rumus, tidak perlu diisi.'],
   ['5. Target konversi (tertinggi / terendah) ada di sel AE13 dan AF13 tiap lembar, ikut dibaca saat impor.'],
-  ['6. Di aplikasi: tombol Impor file, lalu pilih file ini. Lembar PETUNJUK diabaikan.'],
-  ['7. Nilai pada sel yang terisi akan menimpa nilai lama di aplikasi. Sel kosong tidak menghapus nilai lama.'],
+  ['6. Di aplikasi: tombol Impor file, lalu pilih file ini.'],
+  ['7. Lembar PETUNJUK dan Rekap tidak ikut diimpor.'],
+  ['8. Nilai pada sel yang terisi akan menimpa nilai lama di aplikasi. Sel kosong tidak menghapus nilai lama.'],
   [''],['Kolom: TP-1..6 = formatif (opsional, tidak dihitung) | Sumatif 1-5 = Tes dan Non tes | ASTS | ASAS.']];
   var ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:110}];stylePetunjuk(ws,aoa.length);return ws;
 }
@@ -950,10 +960,10 @@ function workbook(kind,keys){
   if(kind==='tpl'){XLSX.utils.book_append_sheet(wb,petunjukSheet(),'PETUNJUK');
     keys.forEach(function(k){XLSX.utils.book_append_sheet(wb,buildSheet(k,true),k);});}
   else
-  if(kind==='rekap'){XLSX.utils.book_append_sheet(wb,rekapSheet(),'Rekap');}
+  if(kind==='rekap'){XLSX.utils.book_append_sheet(wb,rekapSheet(KEYS),'Rekap');}
   else if(kind==='print'){keys.forEach(function(k){XLSX.utils.book_append_sheet(wb,printSheet(k),k);});}
   else{
-    if(keys.length>1)XLSX.utils.book_append_sheet(wb,rekapSheet(),'Rekap');
+    if(keys.length>1)XLSX.utils.book_append_sheet(wb,rekapSheet(keys),'Rekap');
     keys.forEach(function(k){XLSX.utils.book_append_sheet(wb,buildSheet(k),k);});
   }
   var out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
@@ -970,9 +980,9 @@ function doDownload(x){
     if(/^tplg[789]$/.test(x))return saveFile('TEMPLATE IMPOR NILAI KELAS '+x[4]+'.xlsx',workbook('tpl',grade(x[4])));
     if(x==='print')return saveFile('DAFTAR NILAI '+S.cur+' '+sm+' '+ta+'.xlsx',workbook('print',[S.cur]));
     if(x==='one')return saveFile('NILAI LENGKAP '+S.cur+' '+sm+'.xlsx',workbook('full',[S.cur]));
-    if(x==='all')return saveFile('DAFTAR NILAI SEMUA KELAS '+sm+' '+ta+'.xlsx',workbook('full',KEYS));
+    if(/^p[789]$/.test(x))return saveFile('DAFTAR NILAI SIAP CETAK KELAS '+x[1]+' '+sm+' '+ta+'.xlsx',workbook('print',grade(x[1])));
     if(x==='rekap')return saveFile('REKAP NILAI '+sm+' '+ta+'.xlsx',workbook('rekap',[]));
-    if(/^g[789]$/.test(x))return saveFile('DAFTAR NILAI KELAS '+x[1]+' '+sm+' '+ta+'.xlsx',workbook('full',grade(x[1])));
+    if(/^g[789]$/.test(x))return saveFile('NILAI LENGKAP KELAS '+x[1]+' '+sm+' '+ta+'.xlsx',workbook('full',grade(x[1])));
   }catch(e){toast('Gagal membuat file Excel.');}
 }
 document.addEventListener('click',function(e){
@@ -983,23 +993,133 @@ document.addEventListener('click',function(e){
 document.addEventListener('keydown',function(e){if(e.key==='Escape')$('dlMenu').open=false;});
 
 /* ---------- import ---------- */
+function normName(s){return String(s).normalize('NFKD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
+function classKey(s){
+  var t=String(s).toUpperCase().replace(/KELAS/g,'').replace(/[\s\-_.:\/]/g,'').replace(/^VIII/,'8').replace(/^VII/,'7').replace(/^IX/,'9');
+  return /^[789][A-H]$/.test(t)?t[0]+'-'+t[1]:null;
+}
+function cellAt(ws,r,c){return ws[XLSX.utils.encode_cell({r:r,c:c})];}
+function textAt(ws,r,c){var x=cellAt(ws,r,c);return x&&x.v!=null?String(x.v).replace(/\s+/g,' ').trim():'';}
+/* kelas dibaca dari nama lembar, atau dari tulisan "Kelas : 7A" di bagian atas lembar */
+function findClass(name,ws){
+  var k=classKey(name);if(k)return k;
+  if(/^(rekap|petunjuk)/i.test(name))return null;
+  for(var r=0;r<8;r++)for(var c=0;c<30;c++){
+    var m=/^kelas\s*:?\s*(.*)$/i.exec(textAt(ws,r,c));if(!m)continue;
+    if(classKey(m[1]))return classKey(m[1]);
+    for(var j=1;j<=5;j++){var q=classKey(textAt(ws,r,c+j));if(q)return q;}
+  }
+  return null;
+}
+/* angka asli, angka yang tersimpan sebagai teks ("85", "85,5"), dan format persen */
+function readScore(x){
+  if(!x)return {};
+  if(x.t==='e')return {bad:x.w||'#ERROR'};
+  if(x.v==null||x.v==='')return x.f?{bad:'rumus belum dihitung'}:{};
+  var n,raw=x.w!=null?String(x.w):String(x.v);
+  if(typeof x.v==='number'){n=x.v;if(/%\s*$/.test(raw)&&n<=1)n=Math.round(n*10000)/100;}
+  else{
+    var t=String(x.v).replace(/[\s ​'"`]/g,'').replace(/%$/,'').replace(',','.');
+    if(t===''||/^[-–—.]+$/.test(t))return {};
+    if(!/^\d+(\.\d+)?$/.test(t))return {bad:String(x.v)};
+    n=Number(t);
+  }
+  return (n>=0&&n<=100)?{v:n}:{bad:raw};
+}
+/* posisi kolom dicari dari judul tabel, bukan dari nomor kolom yang tetap */
+function readLayout(ws){
+  var ref=ws['!ref'];if(!ref)return null;
+  var end=XLSX.utils.decode_range(ref).e,hr=-1,nc=1,r,c;
+  for(r=0;r<=Math.min(end.r,29)&&hr<0;r++)for(c=0;c<8;c++)
+    if(/^nama( siswa| peserta didik| lengkap| murid)?$/i.test(textAt(ws,r,c))){hr=r;nc=c;break;}
+  if(hr<0)return null;
+  var first=hr+1;while(first<=end.r&&!textAt(ws,first,nc))first++;
+  var cols=[],tes=[],non=[],ns=[],asts=null,asas=null;
+  for(c=nc+1;c<=Math.min(end.c,nc+40);c++){
+    for(r=hr;r<first;r++){
+      var t=textAt(ws,r,c).toUpperCase(),m;if(!t)continue;
+      if((m=/^(?:TP|FORMATIF)[ \-]?([1-6])$/.exec(t)))cols[+m[1]-1]=c;
+      else if(/^TES( ?[1-5])?$/.test(t))tes.push(c);
+      else if(/^NON[ \-]?TES( ?[1-5])?$/.test(t))non.push(c);
+      else if((m=/^NS[ \-]?([1-5])$/.exec(t)))ns[+m[1]-1]=c;
+      else if(/\b(ASTS|STS|PTS)\b/.test(t))asts=c;
+      else if(/\b(ASAS|SAS|PAS)\b/.test(t))asas=c;
+    }
+  }
+  var kind=(tes.length||non.length)?'full':(asts!=null||asas!=null)?'print':null;
+  if(!kind)return null;
+  for(var i=0;i<5;i++){if(tes[i]!=null)cols[6+2*i]=tes[i];if(non[i]!=null)cols[7+2*i]=non[i];}
+  if(asts!=null)cols[16]=asts;if(asas!=null)cols[17]=asas;
+  return {kind:kind,nameCol:nc,first:first,last:end.r,cols:cols,ns:ns};
+}
+function editDist(a,b){
+  var p=[],i,j;for(j=0;j<=b.length;j++)p[j]=j;
+  for(i=1;i<=a.length;i++){var d=p[0];p[0]=i;
+    for(j=1;j<=b.length;j++){var u=p[j];p[j]=Math.min(p[j]+1,p[j-1]+1,d+(a[i-1]===b[j-1]?0:1));d=u;}}
+  return p[b.length];
+}
 function importWorkbook(wb){
-  var sheets=0,cells=0,added=0;
-  KEYS.forEach(function(k){
-    var ws=wb.Sheets[k];if(!ws)return;sheets++;
-    var rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null,range:0});
-    var data=[];for(var i=9;i<rows.length;i++){var r=rows[i];if(r&&typeof r[0]==='number'&&typeof r[1]==='string'&&r[1].trim())data.push(r);}
-    var c=S.classes[k],byName={};
-    c.rows.forEach(function(r,idx){byName[r.n.trim().toUpperCase()]=idx;});
-    data.forEach(function(r,di){
-      var nm=r[1].trim().toUpperCase(),idx=byName[nm];
-      if(idx==null){c.rows.push({n:r[1].trim(),v:Array(NIN).fill(null)});idx=c.rows.length-1;byName[nm]=idx;added++;}
-      IMAP.forEach(function(col,ci){var x=r[col];if(typeof x==='number'&&x>=0&&x<=100){c.rows[idx].v[ci]=x;cells++;}});
+  var res={sheets:0,cells:0,added:[],fuzzy:[],bad:[],fromNS:0,printOnly:[],skipped:[],perClass:[]};
+  wb.SheetNames.forEach(function(sn){
+    if(/^(rekap|petunjuk)/i.test(sn))return;
+    var ws=wb.Sheets[sn],k=ws&&findClass(sn,ws),L=k&&readLayout(ws);
+    if(!L){res.skipped.push(sn);return;}
+    res.sheets++;if(L.kind==='print')res.printOnly.push(sn);
+    var data=[];
+    for(var r=L.first;r<=L.last;r++){
+      var nm=textAt(ws,r,L.nameCol);
+      if(/^mengetahui/i.test(nm))break;
+      if(!nm||/^\d+$/.test(nm)||/^(kepala |nip\b|rata[ \-]?rata|jumlah|nilai )/i.test(nm))continue;
+      data.push({r:r,n:nm,key:normName(nm),idx:null});
+    }
+    var c=S.classes[k],byName={},used={},before=res.cells;
+    c.rows.forEach(function(row,i){var key=normName(row.n);(byName[key]=byName[key]||[]).push(i);});
+    data.forEach(function(d){var list=byName[d.key];if(list&&list.length){d.idx=list.shift();used[d.idx]=1;}});
+    data.forEach(function(d){
+      if(d.idx!=null)return;
+      var near=[];c.rows.forEach(function(row,i){if(!used[i]&&d.key.length>7&&editDist(d.key,normName(row.n))<=2)near.push(i);});
+      if(near.length===1){d.idx=near[0];res.fuzzy.push(k+': "'+d.n+'" dianggap '+c.rows[d.idx].n);}
+      else{c.rows.push({n:d.n,v:Array(NIN).fill(null)});d.idx=c.rows.length-1;res.added.push(k+': '+d.n);}
+      used[d.idx]=1;
     });
+    data.forEach(function(d){
+      var v=c.rows[d.idx].v,got=[];
+      L.cols.forEach(function(col,ci){
+        if(col==null)return;
+        var p=readScore(cellAt(ws,d.r,col));
+        if(p.bad!=null)res.bad.push(k+' '+XLSX.utils.encode_cell({r:d.r,c:col})+' '+d.n+': "'+p.bad+'"');
+        else if(p.v!=null){v[ci]=p.v;got[ci]=true;res.cells++;}
+      });
+      /* nilai yang diketik langsung di kolom NS (Tes dan Non tes kosong) */
+      L.ns.forEach(function(col,q){
+        var x=col!=null&&cellAt(ws,d.r,col);
+        if(!x||x.f||got[6+2*q]||got[7+2*q])return;
+        var p=readScore(x);if(p.v>0){v[6+2*q]=p.v;v[7+2*q]=null;res.cells++;res.fromNS++;}
+      });
+    });
+    res.perClass.push(k+': '+data.length+' siswa, '+(res.cells-before)+' nilai');
     var hi=ws.AE13&&ws.AE13.v,lo=ws.AF13&&ws.AF13.v;
-    if(typeof hi==='number'&&typeof lo==='number'&&hi>lo){c.hi=hi;c.lo=lo;}
+    if(L.kind==='full'&&typeof hi==='number'&&typeof lo==='number'&&hi>lo){c.hi=hi;c.lo=lo;}
   });
-  return {sheets:sheets,cells:cells,added:added};
+  return res;
+}
+function showReport(res){
+  function list(title,a){
+    if(!a.length)return '';
+    return '<details'+(a.length<=8?' open':'')+'><summary><b>'+esc(title)+' ('+a.length+')</b></summary><ul>'+a.map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ul></details>';
+  }
+  var h='<div><b>Hasil impor:</b> '+res.sheets+' kelas dibaca, '+res.cells+' nilai dimuat.'+
+    (res.cells?'':' <b>Tidak ada nilai di file ini.</b> Pastikan file sudah diisi dan disimpan.')+
+    (res.fromNS?' '+res.fromNS+' nilai diambil dari kolom NS dan dimasukkan ke Tes.':'')+
+    (res.printOnly.length?' Lembar siap cetak ('+esc(res.printOnly.join(', '))+') hanya memuat ASTS dan ASAS; nilai Tes dan Non tes tidak ada di format itu.':'')+
+    list('Rincian per kelas',res.perClass)+
+    list('Sel tidak dimuat karena bukan angka 0-100',res.bad)+
+    list('Siswa baru ditambahkan, periksa apakah namanya ganda',res.added)+
+    list('Nama mirip yang digabungkan',res.fuzzy)+
+    list('Lembar dilewati karena kelas atau judul tabel tidak dikenali',res.skipped)+
+    '</div><button id="impClose">Tutup</button>';
+  var el=$('impReport');el.innerHTML=h;el.hidden=false;
+  $('impClose').addEventListener('click',function(){el.hidden=true;});
 }
 $('impFile').addEventListener('change',function(e){
   var f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
@@ -1009,11 +1129,15 @@ $('impFile').addEventListener('change',function(e){
     rd.readAsText(f);return;}
   if(typeof XLSX==='undefined'){toast('Pustaka Excel gagal dimuat. Muat ulang halaman.');return;}
   rd.onload=function(){
-    try{var wb=XLSX.read(rd.result,{type:'array'});var res=importWorkbook(wb);
-      if(!res.sheets){toast('Tidak ada lembar kelas (mis. 7-A) di file ini.');return;}
-      S.demo=false;save();renderAll();
-      toast(res.sheets+' kelas dibaca, '+res.cells+' nilai dimuat'+(res.added?', '+res.added+' siswa baru':'')+'.');
-    }catch(x){toast('File Excel tidak bisa dibaca.');}};
+    var backup=JSON.stringify(S);
+    try{var wb=XLSX.read(rd.result,{type:'array'});
+      /* nilai contoh tidak boleh tercampur dengan nilai asli */
+      if(S.demo)S.classes['7-A'].rows.forEach(function(r){r.v=Array(NIN).fill(null);});
+      var res=importWorkbook(wb);
+      if(!res.sheets){S=normalize(JSON.parse(backup));showReport(res);toast('Tidak ada lembar kelas yang dikenali di file ini.');return;}
+      S.demo=false;save();renderAll();showReport(res);
+      toast(res.sheets+' kelas dibaca, '+res.cells+' nilai dimuat.');
+    }catch(x){S=normalize(JSON.parse(backup));toast('File Excel tidak bisa dibaca.');}};
   rd.readAsArrayBuffer(f);
 });
 
